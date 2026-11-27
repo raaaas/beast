@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { AiScreen } from "../ai/AiScreen";
 import { CodeScreen } from "../code/CodeScreen";
 import { MixerScreen } from "../mixer/MixerScreen";
 import { NavRail, type ScreenTab } from "../play/NavRail";
@@ -29,11 +30,17 @@ export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; i
       <div class="flex min-h-0 flex-1">
         <NavRail active={tab} onChange={setTab} />
         <div class="relative flex min-h-0 min-w-0 flex-1">
-          <div key={tab} class="screen-fade flex min-h-0 min-w-0 flex-1">
+          <div
+            key={tab}
+            class={`min-h-0 min-w-0 flex-1 ${tab === "ai" ? "hidden" : "screen-fade flex"}`}
+          >
             {tab === "play" ? <PlayView studio={studio} /> : null}
             {tab === "code" ? <CodeScreen studio={studio} /> : null}
             {tab === "mixer" ? <MixerScreen studio={studio} /> : null}
             {tab === "set" ? <SetScreen studio={studio} /> : null}
+          </div>
+          <div class={`min-h-0 min-w-0 flex-1 ${tab === "ai" ? "screen-fade flex" : "hidden"}`}>
+            <AiScreen studio={studio} />
           </div>
         </div>
       </div>

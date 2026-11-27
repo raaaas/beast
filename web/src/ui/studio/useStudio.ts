@@ -33,7 +33,7 @@ export interface Studio {
   updateMaster(patch: Partial<Master>, at: Quantize): void;
   setBpm(bpm: number): void;
   updatePad(padId: string, patch: Partial<Pad>): void;
-  runPad(pad: Pad, code: string, at: Quantize): void;
+  runPad(pad: Pad, code: string, at: Quantize, silent?: boolean): void;
   applyVisual(
     pad: Pad,
     model: VisualModel,
@@ -239,7 +239,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
   );
 
   const runPad = useCallback(
-    (pad: Pad, code: string, at: Quantize) => {
+    (pad: Pad, code: string, at: Quantize, silent = false) => {
       const current = projectRef.current;
       const fresh = current.pads.find((candidate) => candidate.id === pad.id);
       if (!fresh) return;
@@ -262,7 +262,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
       }
       updateProjectState(nextProject);
       applyProgram(nextProject, nextSelection, at);
-      flash(`RUN ${fresh.label} AT ${at.toUpperCase()}`);
+      if (!silent) flash(`RUN ${fresh.label} AT ${at.toUpperCase()}`);
     },
     [applyProgram, engine, ensureAudio, flash, updateProjectState, updateSelection],
   );

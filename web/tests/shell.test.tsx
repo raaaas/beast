@@ -6,16 +6,15 @@ import { App } from "../src/ui/App";
 afterEach(cleanup);
 
 describe("Studio shell navigation", () => {
-  it("switches real screens and leaves LIBRARY/AI disabled placeholders", () => {
+  it("switches real screens and leaves LIBRARY as a disabled placeholder", () => {
     render(<App store={new MemoryProjectStore()} />);
     const nav = screen.getByRole("navigation");
 
     const library = within(nav).getByRole("button", { name: /LIBRARY/ }) as HTMLButtonElement;
-    const ai = within(nav).getByRole("button", { name: /AI/ }) as HTMLButtonElement;
+    const ai = within(nav).getByRole("button", { name: "AI" }) as HTMLButtonElement;
     expect(library.disabled).toBe(true);
-    expect(ai.disabled).toBe(true);
+    expect(ai.disabled).toBe(false);
     expect(screen.getByText("M5")).toBeTruthy();
-    expect(screen.getByText("M4")).toBeTruthy();
 
     fireEvent.click(within(nav).getByRole("button", { name: "CODE" }));
     expect(screen.getByRole("textbox", { name: /Code for/ })).toBeTruthy();
@@ -23,6 +22,10 @@ describe("Studio shell navigation", () => {
     fireEvent.click(within(nav).getByRole("button", { name: "MIXER" }));
     expect(screen.getByText("CHANNEL STRIPS")).toBeTruthy();
     expect(screen.getByText("ACTIVE 8/8")).toBeTruthy();
+
+    fireEvent.click(within(nav).getByRole("button", { name: "AI" }));
+    expect(screen.getByRole("tab", { name: "PROMPT" })).toBeTruthy();
+    expect(screen.getByText("AI MAY TOUCH")).toBeTruthy();
 
     fireEvent.click(within(nav).getByRole("button", { name: "SET" }));
     expect(screen.getByText("SAVED SETS")).toBeTruthy();

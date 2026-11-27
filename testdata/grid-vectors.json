@@ -1,0 +1,98 @@
+[
+  {
+    "name": "basic-drums-bass-melody",
+    "grid_text": "#BEAST-GRID v1 bpm=128 key=Am steps=16\nbar 1\nK: x...x...x...x...\nS: ....x.......x...\nH: ..x...x...x...x.\nB: a1..a1..c2..a1..\nM: e4--....g4--....\n",
+    "expected_json": {
+      "version": 1,
+      "bpm": 128,
+      "key": "Am",
+      "steps": 16,
+      "bars": [
+        {
+          "bar": 1,
+          "lanes": {
+            "K": "x...x...x...x...",
+            "S": "....x.......x...",
+            "H": "..x...x...x...x.",
+            "B": "a1..a1..c2..a1......",
+            "M": "e4--....g4--......"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "repeated-bar",
+    "grid_text": "#BEAST-GRID v1 bpm=128 key=Am steps=16\nbar 1\nK: x...x...x...x...\nS: ....x.......x...\nbar 2 = bar 1\n",
+    "expected_json": {
+      "version": 1,
+      "bpm": 128,
+      "key": "Am",
+      "steps": 16,
+      "bars": [
+        {
+          "bar": 1,
+          "lanes": {
+            "K": "x...x...x...x...",
+            "S": "....x.......x..."
+          }
+        },
+        {
+          "bar": 2,
+          "repeatOf": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "percussion-and-accidentals",
+    "grid_text": "#BEAST-GRID v1 bpm=132 key=F#m steps=16\nbar 1\nK: x...x...x...x...\nP: ..x.....x.......\nB: c#2...bb3.......\nM: f#4--...a4-------\n",
+    "expected_json": {
+      "version": 1,
+      "bpm": 132,
+      "key": "F#m",
+      "steps": 16,
+      "bars": [
+        {
+          "bar": 1,
+          "lanes": {
+            "K": "x...x...x...x...",
+            "P": "..x.....x.......",
+            "B": "c#2...bb3...........",
+            "M": "f#4--...a4-------.."
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "held-notes-and-repeat-with-lane-order",
+    "grid_text": "#BEAST-GRID v1 bpm=126 key=Dm steps=16\nbar 1\nB: d2---.....f2----\nM: a#3--...c4------\nbar 2\nK: x...x...x...x...\nH: ..x...x...x...x.\nbar 3 = bar 2\n",
+    "expected_json": {
+      "version": 1,
+      "bpm": 126,
+      "key": "Dm",
+      "steps": 16,
+      "bars": [
+        {
+          "bar": 1,
+          "lanes": {
+            "B": "d2---.....f2----..",
+            "M": "a#3--...c4------..."
+          }
+        },
+        {
+          "bar": 2,
+          "lanes": {
+            "K": "x...x...x...x...",
+            "H": "..x...x...x...x."
+          }
+        },
+        {
+          "bar": 3,
+          "repeatOf": 2
+        }
+      ]
+    }
+  }
+]

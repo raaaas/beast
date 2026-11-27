@@ -26,3 +26,7 @@
     animation: none;
   }
 }
+
+.ai-gradient {
+  background: linear-gradient(135deg, #ffffff 0%, #d9ddf0 50%, #9fa7c4 100%);
+}
