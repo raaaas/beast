@@ -33,7 +33,7 @@ export function ProposalCard({
           {proposal.padLabel} • {proposal.group}
         </span>
         <span
-          class={`shrink-0 font-code text-[10px] ${
+          class={`shrink-0 font-code text-[12px] ${
             proposal.status === "failed" ? "text-danger" : "text-on-surface-dim"
           }`}
         >
@@ -67,7 +67,7 @@ export function ProposalCard({
         {pending ? (
           <button
             type="button"
-            class="h-9 rounded-sm bg-primary px-4 font-label text-[11px] font-bold uppercase text-background"
+            class="h-9 rounded-sm bg-primary px-4 font-label text-[12px] font-bold uppercase text-background"
             onClick={() => onAccept(proposal.id)}
           >
             ACCEPT
@@ -75,14 +75,14 @@ export function ProposalCard({
         ) : null}
         <button
           type="button"
-          class="h-9 rounded-sm border border-outline bg-surface-raised px-4 font-label text-[11px] uppercase text-on-surface"
+          class="h-9 rounded-sm border border-outline bg-surface-raised px-4 font-label text-[12px] uppercase text-on-surface"
           onClick={() => onReject(proposal.id)}
         >
           {accepted ? "REVERT" : "REJECT"}
         </button>
         <button
           type="button"
-          class="ml-auto h-9 rounded-sm border border-outline bg-surface px-3 font-label text-[10px] uppercase text-on-surface-dim hover:text-warning"
+          class="ml-auto h-9 rounded-sm border border-outline bg-surface px-3 font-label text-[12px] uppercase text-on-surface-dim hover:text-warning"
           onClick={() => onLock(proposal.padId)}
         >
           LOCK PAD

@@ -66,6 +66,8 @@ export interface Project {
   /** optional global Strudel code */
   masterCode: string;
   safeLoopPadId: string | null;
+  /** M8 accessibility: turns off AI gradient animation and glow pulsing. */
+  reduceMotion: boolean;
 }
 
 // ---- M2b visual model types (declared now so the shape is fixed early) ----

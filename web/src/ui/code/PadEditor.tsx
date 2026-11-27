@@ -98,9 +98,9 @@ export function PadEditor({ pad, studio }: { pad: Pad; studio: Studio }) {
           <span class="font-label text-[12px] uppercase tracking-wider text-on-surface">
             {pad.label}
           </span>
-          <span class="font-label text-[11px] uppercase text-on-surface-dim">{pad.group}</span>
+          <span class="font-label text-[12px] uppercase text-on-surface-dim">{pad.group}</span>
         </div>
-        <span class="font-label text-[11px] uppercase tracking-wider text-on-surface-dim">
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">
           APPLIES AT {pad.quantize.toUpperCase()}
         </span>
       </div>
@@ -157,7 +157,7 @@ export function PadEditor({ pad, studio }: { pad: Pad; studio: Studio }) {
           />
           <span class="truncate">{chip.text}</span>
         </div>
-        <span class="shrink-0 font-code text-[11px] text-on-surface-dim">
+        <span class="shrink-0 font-code text-[12px] text-on-surface-dim">
           {dirty ? "EDITED — RUN TO APPLY" : "COMMITTED"}
         </span>
       </div>

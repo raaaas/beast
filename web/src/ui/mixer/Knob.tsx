@@ -98,8 +98,8 @@ export function Knob({
           }}
         />
       </div>
-      <span class="font-label text-[10px] uppercase tracking-wider text-on-surface-dim">{label}</span>
-      <span class="font-code text-[11px] tabular-nums text-on-surface">{readout}</span>
+      <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">{label}</span>
+      <span class="font-code text-[12px] tabular-nums text-on-surface">{readout}</span>
     </div>
   );
 }

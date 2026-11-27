@@ -23,7 +23,7 @@ export function DrumGrid({
               <select
                 aria-label={`Lane ${laneIndex + 1} sample`}
                 value={lane.sample}
-                class="min-w-0 flex-1 bg-transparent font-label text-[11px] uppercase text-on-surface outline-none"
+                class="min-w-0 flex-1 bg-transparent font-label text-[12px] uppercase text-on-surface outline-none"
                 onChange={(event) => onChange(setLaneSample(model, laneIndex, event.currentTarget.value))}
               >
                 {SAMPLES.map((sample) => (
@@ -35,7 +35,7 @@ export function DrumGrid({
               <button
                 type="button"
                 aria-label={`Lane ${laneIndex + 1} probability ${Math.round(prob * 100)} percent`}
-                class="shrink-0 rounded-sm border border-outline px-1 font-code text-[10px] text-on-surface-dim"
+                class="shrink-0 rounded-sm border border-outline px-1 font-code text-[12px] text-on-surface-dim"
                 onClick={() => onChange(setLaneProbability(model, laneIndex, prob > 0.9 ? 0.75 : prob > 0.6 ? 0.5 : 1))}
               >
                 P{Math.round(prob * 100)}

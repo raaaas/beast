@@ -44,7 +44,7 @@ export function PadButton({
       )}
 
       {state === "queued" ? (
-        <span class="font-label text-[11px] font-semibold uppercase tracking-wider">Queued</span>
+        <span class="font-label text-[12px] font-semibold uppercase tracking-wider">Queued</span>
       ) : (
         <span class="flex items-center gap-2">
           <span class="opacity-70">

@@ -42,7 +42,7 @@ export function NavRail({ active, onChange }: { active: ScreenTab; onChange: (ta
           >
             {selected ? <span class="absolute inset-y-0 left-0 w-1 bg-primary" /> : null}
             {item.tag ? (
-              <span class="absolute right-1 top-1 rounded-sm border border-outline px-1 font-label text-[9px] text-on-surface-dim">
+              <span class="absolute right-1 top-1 rounded-sm border border-outline px-1 font-label text-[12px] text-on-surface-dim">
                 {item.tag}
               </span>
             ) : null}

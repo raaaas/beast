@@ -14,6 +14,10 @@ export interface ProjectStore {
   save(project: Project, name?: string): Promise<StoredProject>;
   load(id?: string): Promise<StoredProject | null>;
   list(): Promise<StoredProject[]>;
+  /** M8 crash-safe slot, separate from named saves. */
+  saveAutosave?(project: Project): Promise<StoredProject>;
+  loadAutosave?(): Promise<StoredProject | null>;
+  clearAutosave?(): Promise<void>;
 }
 
 function cloneProject(project: Project): Project {
@@ -27,6 +31,7 @@ function newId(): string {
 export class MemoryProjectStore implements ProjectStore {
   readonly kind = "memory" as const;
   private items = new Map<string, StoredProject>();
+  private autosave: StoredProject | null = null;
 
   async save(project: Project, name = "BEAST SET"): Promise<StoredProject> {
     const item: StoredProject = {
@@ -49,5 +54,20 @@ export class MemoryProjectStore implements ProjectStore {
     return [...this.items.values()]
       .sort((a, b) => b.savedAt - a.savedAt)
       .map((item) => ({ ...item, project: cloneProject(item.project) }));
+  }
+
+  async saveAutosave(project: Project): Promise<StoredProject> {
+    this.autosave = { id: "autosave", name: "AUTOSAVE", savedAt: Date.now(), project: cloneProject(project) };
+    return { ...this.autosave, project: cloneProject(this.autosave.project) };
+  }
+
+  async loadAutosave(): Promise<StoredProject | null> {
+    return this.autosave
+      ? { ...this.autosave, project: cloneProject(this.autosave.project) }
+      : null;
+  }
+
+  async clearAutosave(): Promise<void> {
+    this.autosave = null;
   }
 }

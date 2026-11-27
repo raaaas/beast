@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryLibraryStore } from "../src/lib/libraryStore";
-import { buildPackSamples, padsForPack, readPackZip } from "../src/lib/pack";
+import { buildPackSamples, padsForPack, readPackZip, releasePackSamples } from "../src/lib/pack";
 import { PackCard } from "../src/ui/library/PackCard";
 import { makeZip } from "./helpers/zipFixture";
 
@@ -78,11 +78,16 @@ describe("beastpack import", () => {
     const samples = buildPackSamples(pack);
     expect(samples.map["demo_drums_drop_4bars"]).toEqual(["blob:0"]);
     expect(samples.urls).toHaveLength(1);
+
+    const revoke = vi.fn();
+    Object.defineProperty(URL, "revokeObjectURL", { value: revoke, configurable: true });
+    releasePackSamples(samples.urls);
+    expect(revoke).toHaveBeenCalledWith("blob:0");
   });
 
   it("renders the grid.txt text view", async () => {
     const pack = await readPackZip(fixtureZip());
-    render(<PackCard pack={pack} onGenerate={() => {}} />);
+    render(<PackCard pack={pack} onGenerate={() => {}} onRemove={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "GRID.TXT" }));
     expect(screen.getByText(/BEAST-GRID v1/)).toBeTruthy();
     expect(screen.getByText(/K: x\.\.\.x/)).toBeTruthy();

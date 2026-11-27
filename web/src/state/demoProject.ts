@@ -139,5 +139,6 @@ export function createDemoProject(): Project {
     master: { bpm: 132, volume: 0.85, filter: 18000, reverb: 0.12 },
     masterCode: "",
     safeLoopPadId: "kick-4x4",
+    reduceMotion: false,
   };
 }

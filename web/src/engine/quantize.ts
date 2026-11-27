@@ -34,3 +34,7 @@ export function onsetLatencyMs(
   const wait = Math.max(0, targetCycle - tapCycle) / Math.max(cps, 0.0001);
   return wait * 1000 + Math.max(0, outputLatencyMs);
 }
+
+export function clampBpm(bpm: number): number {
+  return Math.min(220, Math.max(40, Math.round(bpm)));
+}

@@ -65,6 +65,15 @@ export class AiController extends AiControllerBase {
     this.emit();
   }
 
+  /** PANIC path: invalidate any in-flight prompt/auto generation immediately. */
+  cancel(): void {
+    this.genToken++;
+    this.pending = null;
+    this.model.cancel();
+    this.state = { ...this.state, autoRunning: false, busy: false };
+    this.emit();
+  }
+
   private async prepareAuto(): Promise<void> {
     if (!this.state.autoRunning) return;
     const pad = this.choosePad();

@@ -78,7 +78,7 @@ function Knob({
           onInput={(event) => onChange(Number(event.currentTarget.value))}
         />
       </div>
-      <span class="font-label text-[11px] uppercase tracking-wider text-on-surface-dim">{label}</span>
+      <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">{label}</span>
       <span class="font-code text-[12px] tabular-nums text-primary">{readout}</span>
     </div>
   );
@@ -127,7 +127,7 @@ export function MasterPanel({
       </div>
 
       <div class="flex min-h-[160px] flex-1 flex-col items-center gap-2 rounded-sm border border-outline bg-surface-raised p-3">
-        <span class="font-label text-[11px] uppercase tracking-wider text-on-surface-dim">VOLUME</span>
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">VOLUME</span>
         <div class="flex min-h-0 flex-1 items-center justify-center">
           <input
             type="range"
@@ -143,7 +143,7 @@ export function MasterPanel({
       </div>
 
       <div class="rounded-sm border border-outline bg-surface-raised p-2 text-center">
-        <p class="font-label text-[11px] uppercase tracking-wider text-on-surface-dim">
+        <p class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">
           SAFE LOOP ARMED
         </p>
         <p class="font-code text-[12px] text-on-surface">KICK 4X4</p>

@@ -5,7 +5,7 @@ export function PreviewStrip({ events, group }: { events: readonly Ev[]; group: 
   const color = `var(--color-group-${group})`;
   return (
     <div class="flex flex-col gap-1.5 rounded-sm border border-outline bg-surface-raised p-3">
-      <div class="flex items-center justify-between font-label text-[11px] uppercase tracking-wider text-on-surface-dim">
+      <div class="flex items-center justify-between font-label text-[12px] uppercase tracking-wider text-on-surface-dim">
         <span>PREVIEW • 2 CYCLES</span>
         <span>{events.length} EVENTS</span>
       </div>
@@ -25,12 +25,12 @@ export function PreviewStrip({ events, group }: { events: readonly Ev[]; group: 
           );
         })}
         {events.length === 0 ? (
-          <span class="absolute inset-0 flex items-center justify-center font-label text-[11px] uppercase text-on-surface-dim">
+          <span class="absolute inset-0 flex items-center justify-center font-label text-[12px] uppercase text-on-surface-dim">
             NO VALID PREVIEW
           </span>
         ) : null}
       </div>
-      <div class="flex justify-between font-label text-[10px] uppercase text-on-surface-dim">
+      <div class="flex justify-between font-label text-[12px] uppercase text-on-surface-dim">
         <span>CYCLE 1</span>
         <span>CYCLE 2</span>
       </div>

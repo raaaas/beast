@@ -24,7 +24,7 @@ export function PianoRoll({
     <div class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto rounded-sm border border-outline bg-background p-1.5">
       {rows.map((degree) => (
         <div key={degree} class="grid min-h-[18px] flex-1 items-stretch gap-0.5" style={`grid-template-columns:${columns}`}>
-          <span class="flex items-center truncate font-code text-[10px] text-on-surface-dim">
+          <span class="flex items-center truncate font-code text-[12px] text-on-surface-dim">
             {midiToNoteName(degreeToMidi(model, degree))}
           </span>
           {Array.from({ length: model.steps }, (_, step) => {

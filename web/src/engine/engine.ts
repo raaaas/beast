@@ -11,7 +11,8 @@ import {
 } from "@strudel/web";
 import type { MonoModel, Quantize } from "../state/types";
 import { degreeToMidi, midiToFreq } from "./visual/scale";
-import { nextQuantizeCycle, onsetLatencyMs } from "./quantize";
+import { nextQuantizeCycle, onsetLatencyMs, clampBpm } from "./quantize";
+import { nowMs, type LatencySample } from "./latency";
 import { validateCode, type Ev, type ValidateResult } from "./validator";
 
 export interface Engine {
@@ -24,20 +25,7 @@ export interface Engine {
   loadSamples(map: Record<string, string[]> | string): Promise<void>;
 }
 
-/** One tap-to-onset measurement, logged to the console and the status chip. */
-export interface LatencySample {
-  mode: Quantize;
-  tapCycle: number;
-  targetCycle: number;
-  /** quantize wait predicted from cycles (ms) */
-  scheduledMs: number;
-  /** wall time until the ticker observed the target cycle (ms) */
-  detectedMs: number;
-  /** predicted tap -> audible onset, incl. output device latency (ms) */
-  audibleMs: number;
-  outputLatencyMs: number;
-  at: number;
-}
+export type { LatencySample } from "./latency";
 
 /** Extra members the Play screen needs; the spec Engine contract stays intact. */
 export interface PlayEngine extends Engine {
@@ -53,18 +41,9 @@ export interface PlayEngine extends Engine {
   restoreMaster(): void;
   /** One-off keyboard preview; never touches the scheduler/pattern. */
   audition(model: MonoModel, degree: number, midi?: number): Promise<void>;
+  /** Resume a suspended AudioContext on the next user gesture. */
+  ensureRunning?(): Promise<void>;
   dispose(): void;
-}
-
-const MIN_BPM = 40;
-const MAX_BPM = 220;
-
-function clampBpm(bpm: number): number {
-  return Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(bpm)));
-}
-
-function nowMs(): number {
-  return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 
 /**
@@ -125,13 +104,11 @@ export class StrudelEngine implements PlayEngine {
     this.tapMark = null;
     const tapPerf = mark?.perf ?? nowMs();
     const tapCycle = mark?.cycle ?? this.nowCycle();
-    await this.init();
+    await this.ensureRunning();
     await evaluate(program, true);
     if (!mark) return;
 
-    // Strudel's cyclist swaps patterns at the next whole-cycle query. Round up
-    // from the post-eval clock so a slow eval that crossed a boundary is logged
-    // truthfully as a later cycle.
+    // Round up from the post-eval clock so a slow eval is logged truthfully.
     const afterEval = this.nowCycle();
     const targetCycle = Math.max(nextQuantizeCycle(tapCycle, at), Math.ceil(afterEval + 1e-6));
     const outputLatencyMs = this.outputLatencyMs();
@@ -147,6 +124,16 @@ export class StrudelEngine implements PlayEngine {
 
   markTap(): void {
     this.tapMark = { perf: nowMs(), cycle: this.nowCycle() };
+  }
+
+  async ensureRunning(): Promise<void> {
+    await this.init();
+    try {
+      const context = getAudioContext();
+      if (context.state === "suspended") await context.resume();
+    } catch (error) {
+      console.warn("[BEAST] could not resume audio context", error);
+    }
   }
 
   hush(): void {

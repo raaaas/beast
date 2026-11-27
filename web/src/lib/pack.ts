@@ -104,6 +104,17 @@ export function padsForPack(pack: StoredPack): Pad[] {
   }));
 }
 
+/** Release object URLs when a pack is removed or its samples are replaced. */
+export function releasePackSamples(urls: readonly string[]): void {
+  for (const url of urls) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      // Already revoked or unsupported in this environment.
+    }
+  }
+}
+
 export function packNotice(pack: StoredPack): string {
   const warnings = pack.manifest.warnings ?? [];
   if (warnings.length) return warnings.join(" • ");

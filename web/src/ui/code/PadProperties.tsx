@@ -31,9 +31,10 @@ export function PadProperties({
       </span>
 
       <label class="flex flex-col gap-1.5">
-        <span class="font-label text-[11px] uppercase tracking-wider text-on-surface-dim">PAD NAME</span>
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">PAD NAME</span>
         <input
           type="text"
+          aria-label="Pad name"
           value={pad.label}
           maxLength={10}
           disabled={locked}
@@ -43,18 +44,18 @@ export function PadProperties({
       </label>
 
       <div class="flex flex-col gap-1.5">
-        <span class="font-label text-[11px] uppercase tracking-wider text-on-surface-dim">GROUP (FIXED BY COLUMN)</span>
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">GROUP (FIXED BY COLUMN)</span>
         <div class="flex items-center gap-2 rounded-sm border border-outline bg-surface-raised px-3 py-2">
           <span class="h-2 w-2 rounded-full" style={`background:${color}`} />
           <span class="font-label text-[12px] uppercase tracking-wider" style={`color:${color}`}>
             {column?.name ?? pad.group}
           </span>
-          <span class="ml-auto font-code text-[11px] text-on-surface-dim">COL {pad.col + 1}</span>
+          <span class="ml-auto font-code text-[12px] text-on-surface-dim">COL {pad.col + 1}</span>
         </div>
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <span class="font-label text-[11px] uppercase tracking-wider text-on-surface-dim">MODE</span>
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">MODE</span>
         <div class="grid grid-cols-2 gap-1.5">
           {MODES.map((mode) => (
             <button
@@ -62,7 +63,7 @@ export function PadProperties({
               type="button"
               disabled={locked}
               aria-pressed={pad.mode === mode}
-              class={`min-h-[36px] rounded-sm border font-label text-[11px] uppercase tracking-wider disabled:opacity-40 ${
+              class={`min-h-[36px] rounded-sm border font-label text-[12px] uppercase tracking-wider disabled:opacity-40 ${
                 pad.mode === mode
                   ? "border-primary bg-primary/15 text-primary"
                   : "border-outline bg-surface-raised text-on-surface-dim"
@@ -76,7 +77,7 @@ export function PadProperties({
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <span class="font-label text-[11px] uppercase tracking-wider text-on-surface-dim">QUANTIZE</span>
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">QUANTIZE</span>
         <div class="grid grid-cols-4 gap-1">
           {QUANTIZES.map((quantize) => (
             <button
@@ -84,7 +85,7 @@ export function PadProperties({
               type="button"
               disabled={locked}
               aria-pressed={pad.quantize === quantize}
-              class={`min-h-[34px] rounded-sm border font-label text-[10px] uppercase disabled:opacity-40 ${
+              class={`min-h-[34px] rounded-sm border font-label text-[12px] uppercase disabled:opacity-40 ${
                 pad.quantize === quantize
                   ? "border-primary bg-primary/15 text-primary"
                   : "border-outline bg-surface-raised text-on-surface-dim"
@@ -116,7 +117,7 @@ export function PadProperties({
       </div>
 
       {locked ? (
-        <p class="rounded-sm border border-warning/40 bg-warning/10 px-3 py-2 font-label text-[11px] uppercase tracking-wider text-warning">
+        <p class="rounded-sm border border-warning/40 bg-warning/10 px-3 py-2 font-label text-[12px] uppercase tracking-wider text-warning">
           LOCKED — CODE AND PROPERTY EDITS BLOCKED
         </p>
       ) : null}

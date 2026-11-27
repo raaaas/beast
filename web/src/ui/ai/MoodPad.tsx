@@ -22,7 +22,7 @@ export function MoodPad({
 
   return (
     <div class="flex flex-1 flex-col gap-1">
-      <div class="flex justify-between font-label text-[10px] uppercase text-on-surface-dim">
+      <div class="flex justify-between font-label text-[12px] uppercase text-on-surface-dim">
         <span>DARK</span>
         <span class="text-on-surface">MOOD XY</span>
         <span>BRIGHT</span>
@@ -53,8 +53,8 @@ export function MoodPad({
           class="ai-gradient absolute h-5 w-5 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-primary"
           style={`left:${x * 100}%;bottom:${y * 100}%`}
         />
-        <span class="absolute bottom-1 left-1 font-label text-[9px] uppercase text-on-surface-dim">SPARSE</span>
-        <span class="absolute bottom-1 right-1 font-label text-[9px] uppercase text-on-surface-dim">DENSE</span>
+        <span class="absolute bottom-1 left-1 font-label text-[12px] uppercase text-on-surface-dim">SPARSE</span>
+        <span class="absolute bottom-1 right-1 font-label text-[12px] uppercase text-on-surface-dim">DENSE</span>
       </div>
     </div>
   );

@@ -105,6 +105,8 @@ function assertProject(value: unknown): Project {
 
   str(project.masterCode, "masterCode");
   if (project.safeLoopPadId !== null) str(project.safeLoopPadId, "safeLoopPadId");
+  if (project.reduceMotion === undefined) project.reduceMotion = false;
+  else bool(project.reduceMotion, "reduceMotion");
 
   // The object was validated field by field; keep unknown optional fields (the
   // M2b visual model) intact for round-tripping.

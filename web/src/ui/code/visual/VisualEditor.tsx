@@ -77,17 +77,17 @@ export function VisualEditor({
             <span class="font-label text-[12px] uppercase tracking-wider text-on-surface">
               {model.type === "drums" ? "DRUM SEQUENCER" : "BASS / LEAD"}
             </span>
-            <span class="font-label text-[10px] uppercase text-on-surface-dim">
+            <span class="font-label text-[12px] uppercase text-on-surface-dim">
               {model.steps} STEPS • {api.recMode === "step" ? "STEP MODE" : "LIVE MODE"}
             </span>
           </div>
           <div class="flex items-center gap-2">
-            <span class="font-code text-[10px] text-on-surface-dim">
+            <span class="font-code text-[12px] text-on-surface-dim">
               {api.latencyMs === null ? "APPLY —" : `APPLY ${Math.round(api.latencyMs)}ms`}
             </span>
             <button
               type="button"
-              class="h-7 rounded-sm border border-outline bg-surface-raised px-2 font-label text-[10px] uppercase text-on-surface-dim hover:border-primary hover:text-primary"
+              class="h-7 rounded-sm border border-outline bg-surface-raised px-2 font-label text-[12px] uppercase text-on-surface-dim hover:border-primary hover:text-primary"
               onClick={onSwitchToCode}
             >
               EDIT AS CODE
@@ -128,7 +128,7 @@ export function VisualEditor({
                 <button
                   type="button"
                   aria-pressed={recording}
-                  class={`h-10 rounded-sm font-label text-[11px] font-bold uppercase ${
+                  class={`h-10 rounded-sm font-label text-[12px] font-bold uppercase ${
                     recording ? "bg-danger text-white" : "border border-outline bg-surface-raised text-on-surface-dim"
                   }`}
                   onClick={() => setRecording((value) => !value)}
@@ -139,7 +139,7 @@ export function VisualEditor({
                   <button
                     type="button"
                     aria-pressed={api.recMode === "step"}
-                    class={`rounded-sm py-1 font-label text-[10px] ${api.recMode === "step" ? "bg-surface-raised text-primary" : "text-on-surface-dim"}`}
+                    class={`rounded-sm py-1 font-label text-[12px] ${api.recMode === "step" ? "bg-surface-raised text-primary" : "text-on-surface-dim"}`}
                     onClick={() => api.setRecMode("step")}
                   >
                     STP
@@ -147,13 +147,13 @@ export function VisualEditor({
                   <button
                     type="button"
                     aria-pressed={api.recMode === "live"}
-                    class={`rounded-sm py-1 font-label text-[10px] ${api.recMode === "live" ? "bg-surface-raised text-primary" : "text-on-surface-dim"}`}
+                    class={`rounded-sm py-1 font-label text-[12px] ${api.recMode === "live" ? "bg-surface-raised text-primary" : "text-on-surface-dim"}`}
                     onClick={() => api.setRecMode("live")}
                   >
                     LIV
                   </button>
                 </div>
-                <span class="text-center font-code text-[10px] tabular-nums text-on-surface-dim">
+                <span class="text-center font-code text-[12px] tabular-nums text-on-surface-dim">
                   {String(api.cursor + 1).padStart(2, "0")}/{model.steps}
                 </span>
               </div>
@@ -168,10 +168,10 @@ export function VisualEditor({
         )}
 
         <div class="flex shrink-0 items-start gap-2 rounded-sm border border-outline bg-surface-raised px-2 py-1.5">
-          <pre class="max-h-16 min-w-0 flex-1 overflow-hidden whitespace-pre-wrap break-all font-code text-[11px] leading-4 text-on-surface-dim">
+          <pre class="max-h-16 min-w-0 flex-1 overflow-hidden whitespace-pre-wrap break-all font-code text-[12px] leading-4 text-on-surface-dim">
             {toCode(model)}
           </pre>
-          <span class="shrink-0 font-code text-[10px] text-primary">{Math.round(api.latencyMs ?? 0)}ms</span>
+          <span class="shrink-0 font-code text-[12px] text-primary">{Math.round(api.latencyMs ?? 0)}ms</span>
         </div>
 
       </section>

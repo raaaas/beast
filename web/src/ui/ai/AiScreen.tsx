@@ -60,7 +60,7 @@ export function AiScreen({ studio }: { studio: Studio }) {
               type="button"
               role="tab"
               aria-selected={mode === item}
-              class={`h-9 rounded-sm px-4 font-label text-[11px] uppercase tracking-wider ${
+              class={`h-9 rounded-sm px-4 font-label text-[12px] uppercase tracking-wider ${
                 mode === item ? "bg-primary font-bold text-background" : "text-on-surface-dim hover:text-on-surface"
               }`}
               onClick={() => setMode(item)}
@@ -70,17 +70,17 @@ export function AiScreen({ studio }: { studio: Studio }) {
           ))}
         </div>
         <div class="flex items-center gap-2">
-          <span class="rounded-full border border-outline bg-surface px-3 py-1 font-label text-[10px] uppercase text-primary">
+          <span class="rounded-full border border-outline bg-surface px-3 py-1 font-label text-[12px] uppercase text-primary">
             {model.info().name}
           </span>
           <span
-            class={`rounded-full border px-3 py-1 font-label text-[10px] uppercase ${
+            class={`rounded-full border px-3 py-1 font-label text-[12px] uppercase ${
               studio.engine?.isReady() ? "border-primary/40 text-primary" : "border-on-surface-dim/40 text-on-surface-dim"
             }`}
           >
             {studio.engine?.isReady() ? "ENGINE OK" : "ENGINE IDLE"}
           </span>
-          <span class="rounded-full border border-outline bg-surface px-3 py-1 font-code text-[10px] text-on-surface-dim">
+          <span class="rounded-full border border-outline bg-surface px-3 py-1 font-code text-[12px] text-on-surface-dim">
             TEMP 0.7
           </span>
         </div>
@@ -102,13 +102,13 @@ export function AiScreen({ studio }: { studio: Studio }) {
           ) : null}
           {mode === "prompt" ? (
             <div class="flex flex-col gap-2 rounded-md border border-outline bg-surface p-3">
-              <span class="border-b border-outline pb-2 font-label text-[10px] uppercase tracking-wider text-on-surface-dim">
+              <span class="border-b border-outline pb-2 font-label text-[12px] uppercase tracking-wider text-on-surface-dim">
                 TARGET PAD
               </span>
               <select
                 aria-label="Target pad"
                 value={targetId}
-                class="h-9 rounded-sm border border-outline bg-surface-raised px-2 font-label text-[11px] uppercase text-on-surface"
+                class="h-9 rounded-sm border border-outline bg-surface-raised px-2 font-label text-[12px] uppercase text-on-surface"
                 onChange={(event) => setTargetId(event.currentTarget.value)}
               >
                 {eligible.map((pad) => (
@@ -121,7 +121,7 @@ export function AiScreen({ studio }: { studio: Studio }) {
                 One instruction becomes one proposal. Nothing changes until you press ACCEPT.
               </p>
               {eligible.length === 0 ? (
-                <p class="rounded-sm border border-warning/40 bg-warning/10 px-2 py-1.5 font-label text-[10px] uppercase text-warning">
+                <p class="rounded-sm border border-warning/40 bg-warning/10 px-2 py-1.5 font-label text-[12px] uppercase text-warning">
                   ENABLE A COLUMN UNDER AI MAY TOUCH
                 </p>
               ) : null}
@@ -132,7 +132,7 @@ export function AiScreen({ studio }: { studio: Studio }) {
         <section class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1" aria-label="AI proposals">
           {state.proposals.length === 0 ? (
             <div class="flex min-h-[200px] flex-1 items-center justify-center rounded-md border border-dashed border-outline bg-surface/50 p-6 text-center">
-              <p class="font-label text-[11px] uppercase leading-5 tracking-wider text-on-surface-dim">
+              <p class="font-label text-[12px] uppercase leading-5 tracking-wider text-on-surface-dim">
                 NO PROPOSALS YET
                 <br />
                 PROMPT AN EDIT OR START AUTO

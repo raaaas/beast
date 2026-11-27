@@ -77,7 +77,7 @@ export function TransportBar({
             </span>
             <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">BPM</span>
             {tapCount > 1 ? (
-              <span class="font-label text-[11px] text-primary">{tapCount}</span>
+              <span class="font-label text-[12px] text-primary">{tapCount}</span>
             ) : null}
           </button>
           <button
@@ -115,7 +115,7 @@ export function TransportBar({
             class="h-1 w-24 cursor-pointer accent-[var(--color-primary)]"
             onInput={(event) => onVolume(Number(event.currentTarget.value) / 100)}
           />
-          <span class="w-9 font-label text-[11px] tabular-nums text-on-surface-dim">
+          <span class="w-9 font-label text-[12px] tabular-nums text-on-surface-dim">
             {dbLabel(volume)}
           </span>
         </div>

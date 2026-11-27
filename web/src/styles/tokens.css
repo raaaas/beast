@@ -42,3 +42,67 @@
 .glow-group {
   box-shadow: 0 0 24px 0 color-mix(in srgb, currentColor 45%, transparent);
 }
+
+/* M8 accessibility hardening (DESIGN.md §3, §4, §8). */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+html[data-touch="true"] button,
+html[data-touch="true"] select,
+html[data-touch="true"] input:not([type="file"]):not([type="hidden"]),
+html[data-touch="true"] [role="button"],
+html[data-touch="true"] [role="switch"],
+html[data-touch="true"] [role="slider"] {
+  min-height: 56px;
+  min-width: 56px;
+}
+
+html[data-reduce-motion="true"] .screen-fade,
+html[data-touch="true"] [data-reduce-motion="true"] .screen-fade,
+[data-reduce-motion="true"] .screen-fade {
+  animation: none !important;
+}
+
+[data-reduce-motion="true"] .play-pad[data-state="queued"],
+[data-reduce-motion="true"] .glow-group,
+[data-reduce-motion="true"] .ai-gradient {
+  animation: none !important;
+}
+
+[data-reduce-motion="true"] .glow-group {
+  box-shadow: none !important;
+}
+
+[data-reduce-motion="true"] .play-pad,
+[data-reduce-motion="true"] .beat-dot,
+[data-reduce-motion="true"] .pad-progress > span {
+  transition: none !important;
+}
+
+.ai-gradient {
+  background-size: 220% 220%;
+  animation: beast-ai-gradient 7s ease-in-out infinite;
+}
+
+.glow-group {
+  animation: beast-glow-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes beast-ai-gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes beast-glow-pulse {
+  0%, 100% { box-shadow: 0 0 14px 0 color-mix(in srgb, currentColor 28%, transparent); }
+  50% { box-shadow: 0 0 24px 0 color-mix(in srgb, currentColor 50%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-gradient,
+  .glow-group {
+    animation: none !important;
+  }
+}

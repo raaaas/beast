@@ -14,7 +14,10 @@ export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; i
   const [tab, setTab] = useState<ScreenTab>(initialTab);
 
   return (
-    <div class="relative flex h-screen min-h-[640px] w-full flex-col overflow-hidden bg-background text-body text-on-surface">
+    <div
+      class="relative flex h-screen min-h-[640px] w-full flex-col overflow-hidden bg-background text-body text-on-surface"
+      data-reduce-motion={studio.project.reduceMotion ? "true" : "false"}
+    >
       <TransportBar
         bpm={studio.project.master.bpm}
         cycle={studio.clock.cycle}

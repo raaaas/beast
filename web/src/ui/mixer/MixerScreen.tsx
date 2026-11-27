@@ -31,16 +31,16 @@ export function MixerScreen({ studio }: { studio: Studio }) {
         <div class="flex items-center gap-3">
           <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">CHANNEL STRIPS</span>
           <span
-            class="rounded-full border border-outline bg-surface-raised px-3 py-1 font-code text-[11px] tabular-nums text-primary"
+            class="rounded-full border border-outline bg-surface-raised px-3 py-1 font-code text-[12px] tabular-nums text-primary"
             data-active-channels={activeChannels}
           >
             ACTIVE {activeChannels}/8
           </span>
           {anySolo ? (
-            <span class="font-label text-[11px] uppercase tracking-wider text-warning">SOLO ACTIVE</span>
+            <span class="font-label text-[12px] uppercase tracking-wider text-warning">SOLO ACTIVE</span>
           ) : null}
         </div>
-        <span class="font-label text-[11px] uppercase tracking-wider text-on-surface-dim">
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">
           DRAG = NOW • RELEASE = NEXT CYCLE
         </span>
       </div>
@@ -65,7 +65,7 @@ export function MixerScreen({ studio }: { studio: Studio }) {
           </div>
 
           <label class="flex w-full items-center justify-between gap-2 rounded-sm border border-outline bg-surface-raised px-2 py-1">
-            <span class="font-label text-[10px] uppercase text-on-surface-dim">BPM</span>
+            <span class="font-label text-[12px] uppercase text-on-surface-dim">BPM</span>
             <input
               type="number"
               min="40"
@@ -127,12 +127,12 @@ export function MixerScreen({ studio }: { studio: Studio }) {
                 studio.updateMaster({ volume }, mixerApplyMode(masterDrag.current));
               }}
             />
-            <span class="font-code text-[11px] tabular-nums text-primary">
+            <span class="font-code text-[12px] tabular-nums text-primary">
               {dbLabel(project.master.volume)} dB
             </span>
           </div>
 
-          <span class="rounded-full border border-primary/40 px-2 py-0.5 font-label text-[10px] uppercase text-primary">
+          <span class="rounded-full border border-primary/40 px-2 py-0.5 font-label text-[12px] uppercase text-primary">
             LIMITER ON
           </span>
         </div>

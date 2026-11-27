@@ -99,7 +99,7 @@ export function ChannelStrip({
           }}
         />
       </div>
-      <span class="font-code text-[11px] tabular-nums text-on-surface">{dbLabel(channel.gain)} dB</span>
+      <span class="font-code text-[12px] tabular-nums text-on-surface">{dbLabel(channel.gain)} dB</span>
 
       <div class="grid w-full grid-cols-2 gap-1">
         <button

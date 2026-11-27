@@ -34,39 +34,41 @@ export function PadGrid({
           return (
             <div
               key={column.col}
-              class="group-head relative flex flex-col gap-1 rounded-sm border border-outline bg-surface px-2 py-1.5 pr-7"
+              class="group-head relative flex min-h-[84px] flex-col justify-between gap-1 rounded-sm border border-outline bg-surface px-2 py-1.5"
               style={`--pad-color:${color}`}
             >
               <span
-                class="truncate font-label text-[13px] font-semibold uppercase tracking-wider"
+                class="truncate font-label text-[12px] font-semibold uppercase tracking-wider"
                 style={`color:${color}`}
                 title={column.name}
               >
                 {column.name}
               </span>
-              <button
-                type="button"
-                aria-label={`Mute ${column.name}`}
-                aria-pressed={muted}
-                class={`absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-sm border font-label text-[11px] ${
-                  muted
-                    ? "border-current bg-surface-raised text-on-surface"
-                    : "border-outline bg-surface-raised text-on-surface-dim"
-                }`}
-                onClick={() => onMute(column.col)}
-              >
-                M
-              </button>
-              <div class="h-1 w-full overflow-hidden rounded-full bg-background">
-                <div
-                  class="h-full rounded-full transition-[width] duration-150"
-                  style={`width:${active ? 40 + Math.round(pos * 60) : 6}%;background:${color}`}
-                />
+              <div class="flex items-center gap-1">
+                <div class="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-background">
+                  <div
+                    class="h-full rounded-full transition-[width] duration-150"
+                    style={`width:${active ? 40 + Math.round(pos * 60) : 6}%;background:${color}`}
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Mute ${column.name}`}
+                  aria-pressed={muted}
+                  class={`flex h-14 w-14 shrink-0 items-center justify-center rounded-sm border font-label text-[12px] ${
+                    muted
+                      ? "border-current bg-surface-raised text-on-surface"
+                      : "border-outline bg-surface-raised text-on-surface-dim"
+                  }`}
+                  onClick={() => onMute(column.col)}
+                >
+                  M
+                </button>
               </div>
             </div>
           );
         })}
-        <div class="flex items-center justify-center font-label text-[11px] uppercase text-on-surface-dim">
+        <div class="flex items-center justify-center font-label text-[12px] uppercase text-on-surface-dim">
           SCN
         </div>
       </div>

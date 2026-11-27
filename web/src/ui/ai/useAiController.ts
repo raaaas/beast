@@ -45,6 +45,11 @@ export function useAiController(
 
   useEffect(() => controller.subscribe(setState), [controller]);
 
+  useEffect(
+    () => studio.registerPanicHandler(() => controller.cancel()),
+    [controller, studio.registerPanicHandler],
+  );
+
   useEffect(() => {
     const engine = studio.engine;
     if (!engine) return;

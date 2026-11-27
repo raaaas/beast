@@ -21,7 +21,7 @@ export function TuningBar({
             type="button"
             aria-label={`Root ${root}`}
             aria-pressed={model.root === root}
-            class={`h-7 w-7 rounded-sm font-label text-[11px] ${
+            class={`h-7 w-7 rounded-sm font-label text-[12px] ${
               model.root === root
                 ? "bg-primary font-bold text-background"
                 : "bg-background text-on-surface-dim hover:text-on-surface"
@@ -36,7 +36,7 @@ export function TuningBar({
       <select
         aria-label="Scale"
         value={model.scale}
-        class="h-7 rounded-sm border border-outline bg-background px-1 font-label text-[11px] uppercase text-on-surface"
+        class="h-7 rounded-sm border border-outline bg-background px-1 font-label text-[12px] uppercase text-on-surface"
         onChange={(event) => onChange({ ...model, scale: event.currentTarget.value })}
       >
         {SCALES.map((scale) => (
@@ -73,7 +73,7 @@ export function TuningBar({
       <button
         type="button"
         aria-label="A4 reference"
-        class="h-7 rounded-sm border border-outline bg-background px-2 font-code text-[11px] text-on-surface"
+        class="h-7 rounded-sm border border-outline bg-background px-2 font-code text-[12px] text-on-surface"
         onClick={() => onChange({ ...model, a4: model.a4 === 440 ? 432 : 440 })}
       >
         {model.a4}Hz
@@ -82,7 +82,7 @@ export function TuningBar({
       <button
         type="button"
         aria-pressed={scaleLock}
-        class={`h-7 rounded-sm border px-2 font-label text-[11px] uppercase ${
+        class={`h-7 rounded-sm border px-2 font-label text-[12px] uppercase ${
           scaleLock ? "border-primary bg-primary/20 text-primary" : "border-outline bg-background text-on-surface-dim"
         }`}
         onClick={() => onLockChange(!scaleLock)}
@@ -113,15 +113,25 @@ function Stepper({
   const change = (delta: number) => onChange(Math.min(max, Math.max(min, value + delta)));
   return (
     <div class="flex h-7 items-center gap-0.5 rounded-sm border border-outline bg-background px-1">
-      <span class="font-label text-[10px] text-on-surface-dim">{label}</span>
-      <button type="button" class="px-1 font-code text-[13px] text-on-surface" onClick={() => change(-step)}>
+      <span class="font-label text-[12px] text-on-surface-dim">{label}</span>
+      <button
+        type="button"
+        aria-label={`${label} decrease`}
+        class="px-1 font-code text-[13px] text-on-surface"
+        onClick={() => change(-step)}
+      >
         -
       </button>
-      <span class="min-w-[30px] text-center font-code text-[11px] tabular-nums text-on-surface">
+      <span class="min-w-[30px] text-center font-code text-[12px] tabular-nums text-on-surface">
         {value}
         {suffix}
       </span>
-      <button type="button" class="px-1 font-code text-[13px] text-on-surface" onClick={() => change(step)}>
+      <button
+        type="button"
+        aria-label={`${label} increase`}
+        class="px-1 font-code text-[13px] text-on-surface"
+        onClick={() => change(step)}
+      >
         +
       </button>
     </div>

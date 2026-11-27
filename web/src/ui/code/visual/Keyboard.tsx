@@ -24,7 +24,7 @@ export function Keyboard({
             aria-label={`Key ${key.label}${inScale ? "" : " out of scale"}`}
             title={key.label}
             aria-disabled={!inScale && scaleLock}
-            class={`relative flex min-w-0 flex-1 items-end justify-center rounded-sm border pb-0.5 font-code text-[10px] ${
+            class={`relative flex min-w-0 flex-1 items-end justify-center rounded-sm border pb-0.5 font-code text-[12px] ${
               inScale ? "border-outline bg-surface text-on-surface" : "border-outline/40 bg-surface/40 text-on-surface-dim"
             } ${!inScale && scaleLock ? "cursor-not-allowed opacity-35" : "active:scale-[0.97]"}`}
             style={inScale ? `border-color:${color}` : undefined}

@@ -75,13 +75,13 @@ export function SetScreen({ studio }: { studio: Studio }) {
                   <p class="truncate font-label text-[13px] uppercase tracking-wide text-on-surface">
                     {item.name}
                   </p>
-                  <p class="font-code text-[11px] text-on-surface-dim">
+                  <p class="font-code text-[12px] text-on-surface-dim">
                     {stamp(item.savedAt)} • {item.project.master.bpm} BPM • {item.project.pads.length} PADS
                   </p>
                 </div>
                 <button
                   type="button"
-                  class="min-h-[40px] shrink-0 rounded-sm border border-outline bg-surface px-3 font-label text-[11px] uppercase tracking-wider text-on-surface hover:border-primary hover:text-primary"
+                  class="min-h-[40px] shrink-0 rounded-sm border border-outline bg-surface px-3 font-label text-[12px] uppercase tracking-wider text-on-surface hover:border-primary hover:text-primary"
                   onClick={() => void studio.loadProject(item.id)}
                 >
                   LOAD
@@ -115,6 +115,15 @@ export function SetScreen({ studio }: { studio: Studio }) {
           <span class="font-label text-label uppercase tracking-wider text-on-surface">PROJECT</span>
         </div>
 
+        {studio.recoveryNotice ? (
+          <p
+            role="status"
+            class="rounded-sm border border-warning/50 bg-warning/10 px-3 py-2 font-label text-[12px] uppercase leading-5 tracking-wider text-warning"
+          >
+            {studio.recoveryNotice}
+          </p>
+        ) : null}
+
         <dl class="grid grid-cols-2 gap-2 font-code text-[12px]">
           <dt class="text-on-surface-dim">PADS</dt>
           <dd class="text-right text-on-surface">{studio.project.pads.length}</dd>
@@ -128,14 +137,36 @@ export function SetScreen({ studio }: { studio: Studio }) {
 
         <button
           type="button"
-          class="min-h-[52px] rounded-sm border border-outline bg-surface-raised px-4 font-label text-[12px] uppercase tracking-wider text-on-surface hover:border-primary"
+          role="switch"
+          aria-checked={studio.project.reduceMotion}
+          aria-label="Reduce motion"
+          class={`flex min-h-[56px] items-center justify-between rounded-sm border px-4 font-label text-[12px] uppercase tracking-wider ${
+            studio.project.reduceMotion
+              ? "border-primary bg-primary/15 text-primary"
+              : "border-outline bg-surface-raised text-on-surface"
+          }`}
+          onClick={() => studio.setReduceMotion(!studio.project.reduceMotion)}
+        >
+          <span>REDUCE MOTION</span>
+          <span
+            class={`flex h-6 w-11 items-center rounded-full border p-0.5 ${
+              studio.project.reduceMotion ? "justify-end border-primary bg-primary/20" : "justify-start border-outline bg-background"
+            }`}
+          >
+            <span class={`h-4 w-4 rounded-full ${studio.project.reduceMotion ? "bg-primary" : "bg-on-surface-dim"}`} />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="min-h-[56px] rounded-sm border border-outline bg-surface-raised px-4 font-label text-[12px] uppercase tracking-wider text-on-surface hover:border-primary"
           onClick={() => exportProject(studio)}
         >
           EXPORT JSON
         </button>
         <button
           type="button"
-          class="min-h-[52px] rounded-sm border border-outline bg-surface-raised px-4 font-label text-[12px] uppercase tracking-wider text-on-surface hover:border-primary"
+          class="min-h-[56px] rounded-sm border border-outline bg-surface-raised px-4 font-label text-[12px] uppercase tracking-wider text-on-surface hover:border-primary"
           onClick={() => fileRef.current?.click()}
         >
           IMPORT JSON
@@ -151,14 +182,17 @@ export function SetScreen({ studio }: { studio: Studio }) {
 
         <button
           type="button"
-          class="min-h-[52px] rounded-sm border border-danger/50 bg-danger/10 px-4 font-label text-[12px] uppercase tracking-wider text-danger"
+          class="min-h-[56px] rounded-sm border border-danger/50 bg-danger/10 px-4 font-label text-[12px] uppercase tracking-wider text-danger"
           onClick={() => studio.newProject()}
         >
           NEW PROJECT (DEMO RESET)
         </button>
 
-        <p class="mt-auto rounded-sm border border-outline bg-surface-raised px-3 py-2 font-label text-[11px] uppercase leading-5 tracking-wider text-on-surface-dim">
-          MANUAL SAVE ONLY — AUTOSAVE ARRIVES IN M8
+        <p class="rounded-sm border border-outline bg-surface-raised px-3 py-2 font-label text-[12px] uppercase leading-5 tracking-wider text-on-surface-dim">
+          AUTOSAVE ON — 2.5 S DEBOUNCE, FLUSH ON HIDE/PAGE UNLOAD
+        </p>
+        <p class="mt-auto rounded-sm border border-outline bg-background px-3 py-2 font-label text-[12px] uppercase leading-5 tracking-wider text-on-surface-dim">
+          TRANSCRIPTION NOTICE: PRIVATE PREP OF COPYRIGHTED SONGS IS FINE; PUBLIC PERFORMANCE MAY NEED LICENSES.
         </p>
       </section>
     </main>

@@ -7,6 +7,7 @@ import type { DrumsModel } from "../src/state/types";
 describe("project serialization", () => {
   it("round-trips every pad, scene, channel and master field", () => {
     const project = createDemoProject();
+    project.reduceMotion = true;
     const pad = project.pads[0];
     if (!pad) throw new Error("demo project has no pads");
     pad.sampleRef = "pack-01/stab.wav";
@@ -24,6 +25,7 @@ describe("project serialization", () => {
     expect(restored.pads[0]?.visual).toEqual(visual);
     expect(restored.scenes).toHaveLength(6);
     expect(restored.channels).toHaveLength(8);
+    expect(restored.reduceMotion).toBe(true);
   });
 
   it("rejects malformed JSON and unsupported versions", () => {

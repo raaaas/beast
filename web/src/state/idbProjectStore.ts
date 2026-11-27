@@ -4,8 +4,9 @@ import { MemoryProjectStore } from "./projectStore";
 import { deserializeProject, serializeProject } from "./serialize";
 
 const DB_NAME = "beast";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = "sets";
+const AUTOSAVE_STORE = "autosave";
 
 function cloneProject(project: Project): Project {
   return deserializeProject(serializeProject(project));
@@ -31,6 +32,9 @@ export class IndexedDbProjectStore implements ProjectStore {
         const db = request.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME, { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains(AUTOSAVE_STORE)) {
+          db.createObjectStore(AUTOSAVE_STORE, { keyPath: "id" });
         }
       };
       request.onsuccess = () => resolve(request.result);
@@ -73,6 +77,43 @@ export class IndexedDbProjectStore implements ProjectStore {
     return (items as StoredProject[])
       .sort((a, b) => b.savedAt - a.savedAt)
       .map((item) => ({ ...item, project: cloneProject(item.project) }));
+  }
+
+  async saveAutosave(project: Project): Promise<StoredProject> {
+    const db = await this.open();
+    const item: StoredProject = {
+      id: "autosave",
+      name: "AUTOSAVE",
+      savedAt: Date.now(),
+      project: cloneProject(project),
+    };
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(AUTOSAVE_STORE, "readwrite");
+      tx.objectStore(AUTOSAVE_STORE).put(item);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("could not save autosave"));
+    });
+    return { ...item, project: cloneProject(item.project) };
+  }
+
+  async loadAutosave(): Promise<StoredProject | null> {
+    const db = await this.open();
+    const item = await requestResult(
+      db.transaction(AUTOSAVE_STORE, "readonly").objectStore(AUTOSAVE_STORE).get("autosave"),
+    );
+    if (!item) return null;
+    const stored = item as StoredProject;
+    return { ...stored, project: cloneProject(stored.project) };
+  }
+
+  async clearAutosave(): Promise<void> {
+    const db = await this.open();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(AUTOSAVE_STORE, "readwrite");
+      tx.objectStore(AUTOSAVE_STORE).delete("autosave");
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("could not clear autosave"));
+    });
   }
 }
 

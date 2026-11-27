@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { composeProgram } from "../../engine/composer";
-import type { LatencySample, PlayEngine } from "../../engine/engine";
+import type { PlayEngine } from "../../engine/engine";
 import { createDemoProject } from "../../state/demoProject";
-import { updatePad as updatePadAction } from "../../state/projectActions";
 import type { ProjectStore, StoredProject } from "../../state/projectStore";
 import type { Channel, Master, MonoModel, Pad, Project, Quantize, VisualModel } from "../../state/types";
-import { emptySelection, settleSelection, tapPad as tapPadAction, type PlaySelection } from "../play/selection";
+import { emptySelection, type PlaySelection } from "../play/selection";
 import type { EngineStatus } from "../play/TransportBar";
 import { useMixerActions } from "./useMixerActions";
 import { usePanic } from "./usePanic";
 import { usePerformance } from "./usePerformance";
 import { useVisualActions } from "./useVisualActions";
 import { useProjectLibrary } from "./useProjectLibrary";
+import { useAutosave } from "./useAutosave";
+import { useEngineClock } from "./useEngineClock";
+import { useStudioPadActions } from "./useStudioPadActions";
 
 export interface Studio {
   engine: PlayEngine | null;
@@ -23,6 +25,7 @@ export interface Studio {
   message: string | null;
   store: ProjectStore;
   savedSets: StoredProject[];
+  recoveryNotice: string | null;
 
   ensureAudio(): Promise<void>;
   flash(text: string): void;
@@ -32,6 +35,7 @@ export interface Studio {
   updateChannel(col: number, patch: Partial<Channel>, at: Quantize): void;
   updateMaster(patch: Partial<Master>, at: Quantize): void;
   setBpm(bpm: number): void;
+  setReduceMotion(reduceMotion: boolean): void;
   importPads(pads: Pad[]): void;
   updatePad(padId: string, patch: Partial<Pad>): void;
   runPad(pad: Pad, code: string, at: Quantize, silent?: boolean): void;
@@ -44,6 +48,7 @@ export interface Studio {
     startedAt: number,
   ): Promise<number>;
   audition(model: MonoModel, degree: number, midi?: number): void;
+  registerPanicHandler(handler: () => void): () => void;
 
   refreshSaved(): Promise<void>;
   saveProject(name: string): Promise<void>;
@@ -68,6 +73,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
   const selectionRef = useRef(selection);
   const clockRef = useRef(clock);
   const messageTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const panicHandlers = useRef(new Set<() => void>());
 
   const flash = useCallback((text: string) => {
     setMessage(text);
@@ -85,11 +91,18 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     setSelection(next);
   }, []);
 
+  const registerPanicHandler = useCallback((handler: () => void) => {
+    panicHandlers.current.add(handler);
+    return () => panicHandlers.current.delete(handler);
+  }, []);
+
   const ensureAudio = useCallback((): Promise<void> => {
     if (!engine) return Promise.resolve();
     if (engine.isReady()) {
       setStatus((current) => (current === "idle" ? "ready" : current));
-      return Promise.resolve();
+      return (engine.ensureRunning?.() ?? Promise.resolve()).catch((error: unknown) => {
+        console.warn("[BEAST] audio resume failed", error);
+      });
     }
     return engine
       .init()
@@ -146,10 +159,20 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     replaceProject: replaceProjectAndApply,
     flash,
   });
+  useAutosave({
+    project,
+    hydrated: library.hydrated,
+    save: library.autosave,
+    flush: library.flushAutosave,
+  });
+
   const getNow = useCallback(
     () => nowCycleOf(engine, clockRef.current),
     [engine],
   );
+  const cancelInFlight = useCallback(() => {
+    for (const handler of panicHandlers.current) handler();
+  }, []);
   const { tapPad, launchScene } = usePerformance({
     engine,
     ensureAudio,
@@ -167,6 +190,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     getProject,
     setSelection: updateSelection,
     setStatus,
+    cancelInFlight,
   });
   const { updateChannel, updateMaster, setBpm, importPads } = useMixerActions({
     engine,
@@ -188,25 +212,19 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     flash,
   });
 
-  useEffect(() => {
-    if (!engine) return;
-    const offCycle = engine.onCycle((cycle, pos) => {
-      clockRef.current = { cycle, pos };
-      setClock((previous) =>
-        previous.cycle === cycle && Math.abs(previous.pos - pos) < 0.01 ? previous : { cycle, pos },
-      );
-      const settled = settleSelection(selectionRef.current, cycle);
-      if (settled !== selectionRef.current) updateSelection(settled);
-    });
-    const offLatency = engine.onLatency((sample: LatencySample) => {
-      setLatencyMs(sample.audibleMs);
-      setStatus((current) => (current === "idle" ? "ready" : current));
-    });
-    return () => {
-      offCycle();
-      offLatency();
-    };
-  }, [engine, updateSelection]);
+  const markReady = useCallback(
+    () => setStatus((current) => (current === "idle" ? "ready" : current)),
+    [],
+  );
+  useEngineClock({
+    engine,
+    clockRef,
+    selectionRef,
+    setClock,
+    setStatusReady: markReady,
+    setLatency: setLatencyMs,
+    updateSelection,
+  });
 
   useEffect(
     () => () => {
@@ -215,58 +233,18 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     [],
   );
 
-  const updatePad = useCallback(
-    (padId: string, patch: Partial<Pad>) => {
-      const pad = projectRef.current.pads.find((candidate) => candidate.id === padId);
-      if (!pad) return;
-      if (pad.locked && patch.locked === undefined) {
-        flash("PAD LOCKED — UNLOCK IT IN CODE");
-        return;
-      }
-      updateProjectState(updatePadAction(projectRef.current, padId, patch));
-    },
-    [flash, updateProjectState],
-  );
+  const { updatePad, setReduceMotion, audition, runPad } = useStudioPadActions({
+    engine,
+    ensureAudio,
+    flash,
+    projectRef,
+    selectionRef,
+    clockRef,
+    updateProjectState,
+    updateSelection,
+    applyProgram,
+  });
 
-  const audition = useCallback(
-    (model: MonoModel, degree: number, midi?: number) => {
-      void ensureAudio();
-      void engine?.audition(model, degree, midi).catch((error: unknown) => {
-        console.error("[BEAST] audition failed", error);
-        flash("AUDITION FAILED — SEE CONSOLE");
-      });
-    },
-    [engine, ensureAudio, flash],
-  );
-
-  const runPad = useCallback(
-    (pad: Pad, code: string, at: Quantize, silent = false) => {
-      const current = projectRef.current;
-      const fresh = current.pads.find((candidate) => candidate.id === pad.id);
-      if (!fresh) return;
-      if (fresh.locked) {
-        flash("PAD LOCKED — UNLOCK IT IN CODE");
-        return;
-      }
-      void ensureAudio();
-      const nextProject = updatePadAction(current, pad.id, { code });
-      let nextSelection = selectionRef.current;
-      // Running a pad should be audible; it joins its column if not already live.
-      if (!nextSelection.target.includes(pad.id)) {
-        nextSelection = tapPadAction(
-          nextSelection,
-          fresh,
-          nextProject.pads,
-          nowCycleOf(engine, clockRef.current),
-        );
-        updateSelection(nextSelection);
-      }
-      updateProjectState(nextProject);
-      applyProgram(nextProject, nextSelection, at);
-      if (!silent) flash(`RUN ${fresh.label} AT ${at.toUpperCase()}`);
-    },
-    [applyProgram, engine, ensureAudio, flash, updateProjectState, updateSelection],
-  );
   return {
     engine,
     project,
@@ -277,6 +255,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     message,
     store: library.store,
     savedSets: library.savedSets,
+    recoveryNotice: library.recoveryNotice,
     ensureAudio,
     flash,
     tapPad,
@@ -285,11 +264,13 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     updateChannel,
     updateMaster,
     setBpm,
+    setReduceMotion,
     importPads,
     updatePad,
     runPad,
     applyVisual,
     audition,
+    registerPanicHandler,
     refreshSaved: library.refreshSaved,
     saveProject: library.saveProject,
     loadProject: library.loadProject,

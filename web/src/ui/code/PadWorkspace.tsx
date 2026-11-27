@@ -68,7 +68,7 @@ export function PadWorkspace({ pad, studio }: { pad: Pad; studio: Studio }) {
           <button
             type="button"
             aria-pressed={mode === "visual"}
-            class={`h-7 rounded-sm px-3 font-label text-[11px] uppercase ${mode === "visual" ? "bg-primary text-background" : "text-on-surface-dim"}`}
+            class={`h-7 rounded-sm px-3 font-label text-[12px] uppercase ${mode === "visual" ? "bg-primary text-background" : "text-on-surface-dim"}`}
             onClick={openVisual}
           >
             VISUAL
@@ -76,13 +76,13 @@ export function PadWorkspace({ pad, studio }: { pad: Pad; studio: Studio }) {
           <button
             type="button"
             aria-pressed={mode === "code"}
-            class={`h-7 rounded-sm px-3 font-label text-[11px] uppercase ${mode === "code" ? "bg-primary text-background" : "text-on-surface-dim"}`}
+            class={`h-7 rounded-sm px-3 font-label text-[12px] uppercase ${mode === "code" ? "bg-primary text-background" : "text-on-surface-dim"}`}
             onClick={() => setMode("code")}
           >
             CODE
           </button>
         </div>
-        <span class="font-label text-[10px] uppercase tracking-wider text-on-surface-dim">
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">
           {mode === "visual" ? "MODEL IS THE SOURCE OF TRUTH" : "TEXT IS THE SOURCE OF TRUTH"}
         </span>
       </div>
@@ -97,7 +97,7 @@ export function PadWorkspace({ pad, studio }: { pad: Pad; studio: Studio }) {
             wins. KEEP CODE turns the visual editor off; BACK TO VISUAL regenerates the code from the
             stored model.
           </p>
-          <pre class="max-h-32 w-full overflow-auto rounded-sm border border-outline bg-surface-raised p-3 font-code text-[11px] text-on-surface-dim">
+          <pre class="max-h-32 w-full overflow-auto rounded-sm border border-outline bg-surface-raised p-3 font-code text-[12px] text-on-surface-dim">
             {pad.code}
           </pre>
           <div class="flex gap-3">

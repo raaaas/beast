@@ -9,6 +9,7 @@ class FakeEngine implements PlayEngine {
   applied: string[] = [];
   faded = false;
   hushed = false;
+  resumed = 0;
   private cycle = 3.2;
   private latency: LatencySample | null = null;
   private cycleListeners = new Set<(cycle: number, pos: number) => void>();
@@ -49,6 +50,9 @@ class FakeEngine implements PlayEngine {
   }
   restoreMaster(): void {}
   async audition(): Promise<void> {}
+  async ensureRunning(): Promise<void> {
+    this.resumed++;
+  }
   dispose(): void {}
 
   emit(cycle: number, pos: number): void {
@@ -79,6 +83,7 @@ describe("PlayScreen (quantized pad UI)", () => {
     render(<PlayScreen engine={engine} />);
 
     fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
+    expect(engine.resumed).toBeGreaterThan(0);
     expect(screen.getByText("Queued")).toBeTruthy();
     expect(engine.applied[0]).toContain('$: (s("white*8")');
     expect(engine.applied[0]).toContain(".gain(0.75)");

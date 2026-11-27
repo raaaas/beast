@@ -17,7 +17,7 @@ function PresetRow({
         <button
           key={name}
           type="button"
-          class="min-h-[32px] rounded-sm border border-outline bg-surface-raised px-1 font-label text-[10px] uppercase text-on-surface-dim hover:border-primary hover:text-primary"
+          class="min-h-[32px] rounded-sm border border-outline bg-surface-raised px-1 font-label text-[12px] uppercase text-on-surface-dim hover:border-primary hover:text-primary"
           onClick={() => onPick(name)}
         >
           {name}
@@ -57,7 +57,7 @@ export function VisualSidePanel({
         <span class="font-label text-label uppercase tracking-wider text-on-surface">
           {model.type === "drums" ? "GROOVE" : "SYNTH"}
         </span>
-        <span class="font-label text-[11px] uppercase" style={`color:var(--color-group-${pad.group})`}>
+        <span class="font-label text-[12px] uppercase" style={`color:var(--color-group-${pad.group})`}>
           {pad.label}
         </span>
       </div>
@@ -66,7 +66,7 @@ export function VisualSidePanel({
         <button
           type="button"
           disabled={!canUndo || locked}
-          class="h-8 rounded-sm border border-outline bg-surface-raised font-label text-[10px] uppercase text-on-surface disabled:opacity-40"
+          class="h-8 rounded-sm border border-outline bg-surface-raised font-label text-[12px] uppercase text-on-surface disabled:opacity-40"
           onClick={onUndo}
         >
           UNDO
@@ -74,7 +74,7 @@ export function VisualSidePanel({
         <button
           type="button"
           disabled={!canRedo || locked}
-          class="h-8 rounded-sm border border-outline bg-surface-raised font-label text-[10px] uppercase text-on-surface disabled:opacity-40"
+          class="h-8 rounded-sm border border-outline bg-surface-raised font-label text-[12px] uppercase text-on-surface disabled:opacity-40"
           onClick={onRedo}
         >
           REDO
@@ -83,7 +83,7 @@ export function VisualSidePanel({
       <button
         type="button"
         disabled={locked}
-        class="h-8 rounded-sm border border-outline bg-surface-raised font-label text-[10px] uppercase text-on-surface-dim hover:border-primary hover:text-primary disabled:opacity-40"
+        class="h-8 rounded-sm border border-outline bg-surface-raised font-label text-[12px] uppercase text-on-surface-dim hover:border-primary hover:text-primary disabled:opacity-40"
         onClick={onDice}
       >
         DICE
@@ -98,20 +98,20 @@ export function VisualSidePanel({
       </div>
 
       <div class="mt-auto flex flex-col gap-1.5 border-t border-outline pt-2">
-        <span class="font-label text-[10px] uppercase tracking-wider text-on-surface-dim">PAD</span>
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">PAD</span>
         <input
           type="text"
           value={pad.label}
           maxLength={10}
           disabled={locked}
           aria-label="Pad label"
-          class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-label text-[11px] uppercase text-on-surface disabled:opacity-50"
+          class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-label text-[12px] uppercase text-on-surface disabled:opacity-50"
           onInput={(event) => studio.updatePad(pad.id, { label: event.currentTarget.value })}
         />
         <button
           type="button"
           aria-pressed={pad.locked}
-          class={`h-8 rounded-sm border font-label text-[10px] uppercase ${
+          class={`h-8 rounded-sm border font-label text-[12px] uppercase ${
             pad.locked ? "border-warning bg-warning text-background" : "border-outline bg-surface-raised text-on-surface-dim"
           }`}
           onClick={() => studio.updatePad(pad.id, { locked: !pad.locked })}
@@ -144,7 +144,7 @@ function MonoControls({
             key={wave}
             type="button"
             aria-pressed={synth.wave === wave}
-            class={`h-8 rounded-sm border font-label text-[10px] uppercase ${
+            class={`h-8 rounded-sm border font-label text-[12px] uppercase ${
               synth.wave === wave ? "border-primary bg-primary/15 text-primary" : "border-outline bg-surface-raised text-on-surface-dim"
             }`}
             onClick={() => patch({ wave })}
@@ -176,11 +176,11 @@ function MonoControls({
 
       <div class="rounded-sm border border-outline bg-surface-raised p-2">
         <div class="mb-1 flex items-center justify-between">
-          <span class="font-label text-[10px] uppercase text-on-surface">LFO → CUTOFF</span>
+          <span class="font-label text-[12px] uppercase text-on-surface">LFO → CUTOFF</span>
           <button
             type="button"
             aria-pressed={Boolean(synth.lfo)}
-            class="rounded-sm border border-outline px-1.5 font-label text-[10px] uppercase text-on-surface-dim"
+            class="rounded-sm border border-outline px-1.5 font-label text-[12px] uppercase text-on-surface-dim"
             onClick={() =>
               patch(
                 synth.lfo
@@ -200,7 +200,7 @@ function MonoControls({
                   key={shape}
                   type="button"
                   aria-pressed={synth.lfo?.shape === shape}
-                  class={`h-7 rounded-sm border font-label text-[10px] uppercase ${
+                  class={`h-7 rounded-sm border font-label text-[12px] uppercase ${
                     synth.lfo?.shape === shape ? "border-primary text-primary" : "border-outline text-on-surface-dim"
                   }`}
                   onClick={() => patch({ lfo: { ...synth.lfo!, shape } })}
@@ -222,7 +222,7 @@ function MonoControls({
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <span class="font-label text-[10px] uppercase text-on-surface-dim">PRESETS</span>
+        <span class="font-label text-[12px] uppercase text-on-surface-dim">PRESETS</span>
         <PresetRow names={Object.keys(MONO_PRESETS)} onPick={(name) => onChange(cloneModel(MONO_PRESETS[name]!), at)} />
       </div>
     </>
@@ -246,7 +246,7 @@ function DrumControls({
             key={steps}
             type="button"
             aria-pressed={model.steps === steps}
-            class={`h-8 rounded-sm border font-label text-[10px] uppercase ${
+            class={`h-8 rounded-sm border font-label text-[12px] uppercase ${
               model.steps === steps ? "border-primary text-primary" : "border-outline text-on-surface-dim"
             }`}
             onClick={() => onChange(resize(model, steps), at)}
@@ -262,7 +262,7 @@ function DrumControls({
           onChange={(value, dragging) => onChange({ ...model, swing: value }, dragging ? "now" : at)} />
       </div>
       <div class="flex flex-col gap-1.5">
-        <span class="font-label text-[10px] uppercase text-on-surface-dim">DRUM PRESETS</span>
+        <span class="font-label text-[12px] uppercase text-on-surface-dim">DRUM PRESETS</span>
         <PresetRow names={Object.keys(DRUM_PRESETS)} onPick={(name) => onChange(cloneModel(DRUM_PRESETS[name]!), at)} />
       </div>
     </>
