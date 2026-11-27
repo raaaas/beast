@@ -13,7 +13,7 @@ beat. A GPU server (MCP) produces "track packs" the iPad imports.
 | `design/` | Stitch exports (`design/stitch/`), design system (`design/DESIGN.md`) |
 | `web/` | beast-web — the app (Vite + TypeScript + Preact + Tailwind) |
 | `ios/` | beast-ios — thin native shell (M3) |
-| `mcp/` | beast-mcp — GPU analysis server (M5) |
+| `mcp/` | beast-mcp — GPU analysis server (M5), spec in `MCP.md` |
 | `train/` | data factory + LoRA training (M7) |
 | `REPORTS/` | one report per session |
 
