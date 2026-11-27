@@ -44,6 +44,21 @@ export class SafeEngine implements PlayEngine {
     this.inner.hush();
   }
 
+  stop(): void {
+    // A stopped transport must not resurrect the previous program on a later
+    // failed apply. The next successful apply becomes the new last good.
+    this.lastGood = null;
+    this.inner.stop();
+  }
+
+  pause(): Promise<void> {
+    return this.inner.pause();
+  }
+
+  resume(): Promise<void> {
+    return this.inner.resume();
+  }
+
   validate(code: string): Promise<ValidateResult> {
     return this.inner.validate(code);
   }

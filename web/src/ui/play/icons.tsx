@@ -1,5 +1,7 @@
 export type IconName =
   | "play"
+  | "pause"
+  | "stop"
   | "grid"
   | "code"
   | "library"
@@ -14,6 +16,8 @@ export type IconName =
 
 const PATHS: Record<IconName, string> = {
   play: "M8 5v14l11-7z",
+  pause: "M9 5v14M15 5v14",
+  stop: "M6 6h12v12H6z",
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   code: "M8 6 3 12l5 6M16 6l5 6-5 6",
   library: "M4 5v14M8 5v14M12 5l4 15M17 5l4 15",

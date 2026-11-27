@@ -24,11 +24,15 @@ export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; i
         pos={studio.clock.pos}
         volume={studio.project.master.volume}
         status={studio.status}
+        transport={studio.transport}
         latencyMs={studio.latencyMs}
         onBpm={studio.setBpm}
         onVolume={(volume) => studio.updateMaster({ volume }, "now")}
         onPanic={() => void studio.panic()}
         onTouch={() => void studio.ensureAudio()}
+        onStop={studio.stop}
+        onPause={() => void studio.pause()}
+        onResume={() => void studio.resume()}
       />
 
       <div class="flex min-h-0 flex-1">

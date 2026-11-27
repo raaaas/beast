@@ -10,6 +10,8 @@ class FakeEngine implements PlayEngine {
   faded = false;
   hushed = false;
   resumed = 0;
+  stopped = false;
+  paused = false;
   private cycle = 3.2;
   private latency: LatencySample | null = null;
   private cycleListeners = new Set<(cycle: number, pos: number) => void>();
@@ -22,6 +24,17 @@ class FakeEngine implements PlayEngine {
   }
   hush(): void {
     this.hushed = true;
+  }
+  stop(): void {
+    this.stopped = true;
+    this.emit(0, 0);
+  }
+  async pause(): Promise<void> {
+    this.paused = true;
+  }
+  async resume(): Promise<void> {
+    this.paused = false;
+    this.resumed++;
   }
   async validate() {
     return { ok: true };
@@ -96,11 +109,65 @@ describe("PlayScreen (quantized pad UI)", () => {
     expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
   });
 
-  it("shows measured latency in the transport status chip", () => {
+  it("shows measured latency in the transport status chip while running", () => {
     const engine = new FakeEngine();
     render(<PlayScreen engine={engine} />);
+    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
     act(() => engine.emitLatency(LATENCY));
     expect(screen.getByText("LAT 1480 MS")).toBeTruthy();
+  });
+
+  it("STOP clears pads and a pad tap restarts the transport", async () => {
+    const engine = new FakeEngine();
+    render(<PlayScreen engine={engine} />);
+    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
+    act(() => engine.emit(4, 0));
+    expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop transport" }));
+    expect(engine.stopped).toBe(true);
+    expect(screen.getByRole("status").textContent).toContain("STOPPED");
+    expect(screen.queryByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeNull();
+    expect((screen.getByRole("button", { name: "Stop transport" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Pause transport" }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
+    expect(engine.resumed).toBeGreaterThan(0);
+    expect((engine.applied.at(-1) ?? "")).toContain('$: (s("white*8")');
+    expect(screen.getByText("Queued")).toBeTruthy();
+    act(() => engine.emit(5, 0));
+    expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
+  });
+
+  it("PAUSE keeps pads and resume continues them", async () => {
+    const engine = new FakeEngine();
+    render(<PlayScreen engine={engine} />);
+    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
+    act(() => engine.emit(4, 0));
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause transport" }));
+    await waitFor(() => expect(engine.paused).toBe(true));
+    expect(screen.getByRole("status").textContent).toContain("PAUSED");
+    expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Resume transport" }));
+    await waitFor(() => expect(engine.paused).toBe(false));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
+  });
+
+  it("a pad tap during pause auto-resumes", async () => {
+    const engine = new FakeEngine();
+    render(<PlayScreen engine={engine} />);
+    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
+    act(() => engine.emit(4, 0));
+    fireEvent.click(screen.getByRole("button", { name: "Pause transport" }));
+    await waitFor(() => expect(engine.paused).toBe(true));
+
+    fireEvent.click(screen.getByRole("button", { name: /PAD WARM, synth, idle/ }));
+    await waitFor(() => expect(engine.paused).toBe(false));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("Queued")).toBeTruthy();
   });
 
   it("panic fades, hushes, and starts the safe loop", async () => {

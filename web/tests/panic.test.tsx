@@ -13,6 +13,7 @@ afterEach(cleanup);
 class FakeEngine implements PlayEngine {
   faded = 0;
   hushed = 0;
+  stopped = 0;
   calls: string[] = [];
   failApply = false;
   async init(): Promise<void> {}
@@ -24,6 +25,11 @@ class FakeEngine implements PlayEngine {
   hush(): void {
     this.hushed++;
   }
+  stop(): void {
+    this.stopped++;
+  }
+  async pause(): Promise<void> {}
+  async resume(): Promise<void> {}
   async validate() {
     return { ok: true };
   }
@@ -61,6 +67,7 @@ function PanicProbe({ engine, cancel }: { engine: PlayEngine; cancel: () => void
     getProject: createDemoProject,
     setSelection: () => {},
     setStatus: () => {},
+    markRunning: () => {},
     cancelInFlight: cancel,
   });
   return <button type="button" onClick={() => void panic()}>PANIC</button>;

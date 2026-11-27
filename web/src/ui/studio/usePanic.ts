@@ -9,6 +9,7 @@ import type { EngineStatus } from "../play/TransportBar";
 export function usePanic({
   engine,
   ensureAudio,
+  markRunning,
   flash,
   getProject,
   setSelection,
@@ -16,7 +17,8 @@ export function usePanic({
   cancelInFlight,
 }: {
   engine: PlayEngine | null;
-  ensureAudio: () => Promise<void>;
+  ensureAudio: (resumePaused?: boolean) => Promise<void>;
+  markRunning: () => void;
   flash: (text: string) => void;
   getProject: () => Project;
   setSelection: (selection: PlaySelection) => void;
@@ -25,11 +27,12 @@ export function usePanic({
 }): () => Promise<void> {
   return useCallback(async () => {
     cancelInFlight();
+    markRunning();
     setStatus("panic");
     const current = getProject();
     const barSeconds = (60 / current.master.bpm) * 4;
     try {
-      await ensureAudio();
+      await ensureAudio(true);
       if (engine?.isReady()) {
         await engine.fadeOut(barSeconds).catch(() => undefined);
         engine.hush();
@@ -53,5 +56,5 @@ export function usePanic({
     }
     setStatus(applied ? "ready" : "error");
     flash(applied ? "PANIC — SAFE LOOP RUNNING" : "PANIC — SAFE LOOP FAILED, MUSIC KEPT RUNNING");
-  }, [cancelInFlight, engine, ensureAudio, flash, getProject, setSelection, setStatus]);
+  }, [cancelInFlight, engine, ensureAudio, flash, getProject, markRunning, setSelection, setStatus]);
 }

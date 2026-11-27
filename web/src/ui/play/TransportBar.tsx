@@ -1,5 +1,6 @@
 import { useRef, useState } from "preact/hooks";
 import { Icon } from "./icons";
+import type { TransportPhase } from "./transport";
 
 export type EngineStatus = "idle" | "ready" | "panic" | "error";
 
@@ -18,26 +19,36 @@ export function TransportBar({
   pos,
   volume,
   status,
+  transport,
   latencyMs,
   onBpm,
   onVolume,
   onPanic,
   onTouch,
+  onStop,
+  onPause,
+  onResume,
 }: {
   bpm: number;
   cycle: number;
   pos: number;
   volume: number;
   status: EngineStatus;
+  transport: TransportPhase;
   latencyMs: number | null;
   onBpm: (bpm: number) => void;
   onVolume: (volume: number) => void;
   onPanic: () => void;
   onTouch: () => void;
+  onStop: () => void;
+  onPause: () => void;
+  onResume: () => void;
 }) {
   const taps = useRef<number[]>([]);
   const [tapCount, setTapCount] = useState(0);
   const beat = Math.min(3, Math.floor(pos * 4));
+  const paused = transport === "paused";
+  const stopped = transport === "stopped";
 
   function handleTap() {
     onTouch();
@@ -95,9 +106,37 @@ export function TransportBar({
           </span>
           <div class="flex items-center gap-1.5" aria-label="Beat indicator">
             {[0, 1, 2, 3].map((index) => (
-              <span key={index} class="beat-dot" data-on={index === beat && status !== "idle"} />
+              <span
+                key={index}
+                class="beat-dot"
+                data-on={index === beat && !stopped && status !== "idle"}
+              />
             ))}
           </div>
+        </div>
+
+        <div class="flex items-center gap-1" aria-label="Transport controls">
+          <button
+            type="button"
+            aria-label="Stop transport"
+            title="Stop"
+            disabled={stopped}
+            class="flex h-11 w-11 items-center justify-center rounded-sm border border-outline bg-surface-raised text-on-surface transition-transform active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35"
+            onClick={onStop}
+          >
+            <Icon name="stop" size={20} />
+          </button>
+          <button
+            type="button"
+            aria-label={paused ? "Resume transport" : "Pause transport"}
+            aria-pressed={paused}
+            title={paused ? "Resume" : "Pause"}
+            disabled={stopped}
+            class="flex h-11 w-11 items-center justify-center rounded-sm border border-outline bg-surface-raised text-on-surface transition-transform active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35"
+            onClick={paused ? onResume : onPause}
+          >
+            <Icon name={paused ? "play" : "pause"} size={20} />
+          </button>
         </div>
       </div>
 
@@ -120,31 +159,46 @@ export function TransportBar({
           </span>
         </div>
 
-        <div
-          class="hidden h-9 items-center gap-2 rounded-full border border-outline bg-surface-raised px-3 font-label text-[12px] uppercase tracking-wider md:inline-flex"
-          data-status={status}
-        >
+        {transport !== "running" ? (
           <span
-            class={`h-2 w-2 rounded-full ${
-              status === "idle"
-                ? "bg-on-surface-dim"
-                : status === "panic" || status === "error"
-                  ? "bg-danger"
-                  : "bg-primary"
+            class={`inline-flex h-9 items-center gap-2 rounded-full border px-3 font-label text-[12px] uppercase tracking-wider ${
+              paused
+                ? "border-warning/50 bg-warning/10 text-warning"
+                : "border-outline bg-surface-raised text-on-surface-dim"
             }`}
-          />
-          <span class={status === "panic" || status === "error" ? "text-danger" : "text-primary"}>
-            {status === "idle"
-              ? "TAP TO START"
-              : status === "panic"
-                ? "PANIC • SAFE LOOP"
-                : status === "error"
-                  ? "ENGINE ERROR"
-                  : latencyMs !== null
-                    ? `LAT ${Math.round(latencyMs)} MS`
-                    : "ENGINE OK"}
+            data-transport={transport}
+            role="status"
+          >
+            <span class={`h-2 w-2 rounded-full ${paused ? "bg-warning" : "bg-on-surface-dim"}`} />
+            {paused ? "PAUSED" : "STOPPED"}
           </span>
-        </div>
+        ) : (
+          <div
+            class="hidden h-9 items-center gap-2 rounded-full border border-outline bg-surface-raised px-3 font-label text-[12px] uppercase tracking-wider md:inline-flex"
+            data-status={status}
+          >
+            <span
+              class={`h-2 w-2 rounded-full ${
+                status === "idle"
+                  ? "bg-on-surface-dim"
+                  : status === "panic" || status === "error"
+                    ? "bg-danger"
+                    : "bg-primary"
+              }`}
+            />
+            <span class={status === "panic" || status === "error" ? "text-danger" : "text-primary"}>
+              {status === "idle"
+                ? "TAP TO START"
+                : status === "panic"
+                  ? "PANIC • SAFE LOOP"
+                  : status === "error"
+                    ? "ENGINE ERROR"
+                    : latencyMs !== null
+                      ? `LAT ${Math.round(latencyMs)} MS`
+                      : "ENGINE OK"}
+            </span>
+          </div>
+        )}
 
         <button
           type="button"

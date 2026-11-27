@@ -7,6 +7,7 @@ import { launchScene as launchSceneAction, tapPad as tapPadAction, type PlaySele
 export function usePerformance({
   engine,
   ensureAudio,
+  markRunning,
   applyProgram,
   getProject,
   getSelection,
@@ -15,7 +16,8 @@ export function usePerformance({
   getNow,
 }: {
   engine: PlayEngine | null;
-  ensureAudio: () => Promise<void>;
+  ensureAudio: (resumePaused?: boolean) => Promise<void>;
+  markRunning: () => void;
   applyProgram: (project: Project, selection: PlaySelection, at: "now") => void;
   getProject: () => Project;
   getSelection: () => PlaySelection;
@@ -25,7 +27,8 @@ export function usePerformance({
 }) {
   const tapPad = useCallback(
     (pad: Pad) => {
-      void ensureAudio();
+      markRunning();
+      void ensureAudio(true);
       engine?.markTap();
       let nextProject = getProject();
       if (pad.aiTouched) {
@@ -36,19 +39,23 @@ export function usePerformance({
       setSelection(nextSelection);
       applyProgram(nextProject, nextSelection, "now");
     },
-    [applyProgram, engine, ensureAudio, getNow, getProject, getSelection, setProject, setSelection],
+    [
+      applyProgram, engine, ensureAudio, getNow, getProject, getSelection, markRunning,
+      setProject, setSelection,
+    ],
   );
 
   const launchScene = useCallback(
     (row: number) => {
-      void ensureAudio();
+      markRunning();
+      void ensureAudio(true);
       engine?.markTap();
       const project = getProject();
       const nextSelection = launchSceneAction(getSelection(), project.pads, row, getNow());
       setSelection(nextSelection);
       applyProgram(project, nextSelection, "now");
     },
-    [applyProgram, engine, ensureAudio, getNow, getProject, getSelection, setSelection],
+    [applyProgram, engine, ensureAudio, getNow, getProject, getSelection, markRunning, setSelection],
   );
 
   return { tapPad, launchScene };

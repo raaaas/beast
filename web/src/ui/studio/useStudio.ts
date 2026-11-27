@@ -6,6 +6,7 @@ import type { ProjectStore, StoredProject } from "../../state/projectStore";
 import type { Channel, Master, MonoModel, Pad, Project, Quantize, VisualModel } from "../../state/types";
 import { emptySelection, type PlaySelection } from "../play/selection";
 import type { EngineStatus } from "../play/TransportBar";
+import type { TransportPhase } from "../play/transport";
 import { useMixerActions } from "./useMixerActions";
 import { usePanic } from "./usePanic";
 import { usePerformance } from "./usePerformance";
@@ -14,6 +15,7 @@ import { useProjectLibrary } from "./useProjectLibrary";
 import { useAutosave } from "./useAutosave";
 import { useEngineClock } from "./useEngineClock";
 import { useStudioPadActions } from "./useStudioPadActions";
+import { useTransportControls } from "./useTransportControls";
 
 export interface Studio {
   engine: PlayEngine | null;
@@ -27,7 +29,7 @@ export interface Studio {
   savedSets: StoredProject[];
   recoveryNotice: string | null;
 
-  ensureAudio(): Promise<void>;
+  ensureAudio(resumePaused?: boolean): Promise<void>;
   flash(text: string): void;
   tapPad(pad: Pad): void;
   launchScene(row: number): void;
@@ -36,6 +38,10 @@ export interface Studio {
   updateMaster(patch: Partial<Master>, at: Quantize): void;
   setBpm(bpm: number): void;
   setReduceMotion(reduceMotion: boolean): void;
+  transport: TransportPhase;
+  stop(): void;
+  pause(): Promise<void>;
+  resume(): Promise<void>;
   importPads(pads: Pad[]): void;
   updatePad(padId: string, patch: Partial<Pad>): void;
   runPad(pad: Pad, code: string, at: Quantize, silent?: boolean): void;
@@ -96,11 +102,14 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     return () => panicHandlers.current.delete(handler);
   }, []);
 
-  const ensureAudio = useCallback((): Promise<void> => {
+  const ensureAudio = useCallback((resumePaused = false): Promise<void> => {
     if (!engine) return Promise.resolve();
     if (engine.isReady()) {
       setStatus((current) => (current === "idle" ? "ready" : current));
-      return (engine.ensureRunning?.() ?? Promise.resolve()).catch((error: unknown) => {
+      const ready = resumePaused
+        ? engine.resume()
+        : (engine.ensureRunning?.() ?? Promise.resolve());
+      return ready.catch((error: unknown) => {
         console.warn("[BEAST] audio resume failed", error);
       });
     }
@@ -170,12 +179,22 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     () => nowCycleOf(engine, clockRef.current),
     [engine],
   );
+  const transportControls = useTransportControls({
+    engine,
+    applyProgram,
+    getProject,
+    getSelection: () => selectionRef.current,
+    setSelection: updateSelection,
+    setStatus,
+    flash,
+  });
   const cancelInFlight = useCallback(() => {
     for (const handler of panicHandlers.current) handler();
   }, []);
   const { tapPad, launchScene } = usePerformance({
     engine,
     ensureAudio,
+    markRunning: transportControls.markRunning,
     applyProgram,
     getProject,
     getSelection: () => selectionRef.current,
@@ -186,6 +205,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
   const panic = usePanic({
     engine,
     ensureAudio,
+    markRunning: transportControls.markRunning,
     flash,
     getProject,
     setSelection: updateSelection,
@@ -236,6 +256,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
   const { updatePad, setReduceMotion, audition, runPad } = useStudioPadActions({
     engine,
     ensureAudio,
+    markRunning: transportControls.markRunning,
     flash,
     projectRef,
     selectionRef,
@@ -265,6 +286,10 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     updateMaster,
     setBpm,
     setReduceMotion,
+    transport: transportControls.transport,
+    stop: transportControls.stop,
+    pause: transportControls.pause,
+    resume: transportControls.resume,
     importPads,
     updatePad,
     runPad,

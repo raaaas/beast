@@ -15,6 +15,15 @@ export interface LatencySample {
   at: number;
 }
 
+export interface PendingLatency {
+  tapPerf: number;
+  tapCycle: number;
+  targetCycle: number;
+  scheduledMs: number;
+  outputLatencyMs: number;
+  mode: Quantize;
+}
+
 export function nowMs(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
 }

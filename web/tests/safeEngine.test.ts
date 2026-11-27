@@ -7,6 +7,9 @@ class FlakyEngine implements PlayEngine {
   calls: { program: string; at: Quantize }[] = [];
   failNext = false;
   resumed = 0;
+  stopped = 0;
+  paused = 0;
+  resumedFromPause = 0;
   constructor(private readonly failOn?: string) {}
 
   async init(): Promise<void> {}
@@ -19,6 +22,15 @@ class FlakyEngine implements PlayEngine {
     this.calls.push({ program, at });
   }
   hush(): void {}
+  stop(): void {
+    this.stopped++;
+  }
+  async pause(): Promise<void> {
+    this.paused++;
+  }
+  async resume(): Promise<void> {
+    this.resumedFromPause++;
+  }
   async validate() {
     return { ok: true };
   }
@@ -67,6 +79,28 @@ describe("SafeEngine", () => {
     await expect(engine.apply("bad", "cycle")).rejects.toThrow();
     expect(inner.calls).toHaveLength(0);
     expect(engine.lastGoodProgram()).toBeNull();
+  });
+
+  it("clears the last good program on stop and starts cleanly afterwards", async () => {
+    const inner = new FlakyEngine();
+    const engine = new SafeEngine(inner);
+    await engine.apply("good", "cycle");
+    engine.stop();
+    expect(inner.stopped).toBe(1);
+    expect(engine.lastGoodProgram()).toBeNull();
+
+    await engine.apply("after-stop", "now");
+    expect(engine.lastGoodProgram()).toBe("after-stop");
+    expect(inner.calls.at(-1)?.program).toBe("after-stop");
+  });
+
+  it("delegates pause and resume", async () => {
+    const inner = new FlakyEngine();
+    const engine = new SafeEngine(inner);
+    await engine.pause();
+    await engine.resume();
+    expect(inner.paused).toBe(1);
+    expect(inner.resumedFromPause).toBe(1);
   });
 
   it("delegates AudioContext resume checks", async () => {

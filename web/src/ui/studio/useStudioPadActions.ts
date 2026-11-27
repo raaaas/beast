@@ -13,6 +13,7 @@ function nowCycle(engine: PlayEngine | null, clock: { cycle: number; pos: number
 export function useStudioPadActions({
   engine,
   ensureAudio,
+  markRunning,
   flash,
   projectRef,
   selectionRef,
@@ -22,7 +23,8 @@ export function useStudioPadActions({
   applyProgram,
 }: {
   engine: PlayEngine | null;
-  ensureAudio: () => Promise<void>;
+  ensureAudio: (resumePaused?: boolean) => Promise<void>;
+  markRunning: () => void;
   flash: (text: string) => void;
   projectRef: MutableRef<Project>;
   selectionRef: MutableRef<PlaySelection>;
@@ -69,7 +71,8 @@ export function useStudioPadActions({
         flash("PAD LOCKED — UNLOCK IT IN CODE");
         return;
       }
-      void ensureAudio();
+      markRunning();
+      void ensureAudio(true);
       const nextProject = updatePadAction(current, pad.id, { code });
       let nextSelection = selectionRef.current;
       if (!nextSelection.target.includes(pad.id)) {
@@ -86,7 +89,7 @@ export function useStudioPadActions({
       if (!silent) flash(`RUN ${fresh.label} AT ${at.toUpperCase()}`);
     },
     [
-      applyProgram, clockRef, engine, ensureAudio, flash, projectRef,
+      applyProgram, clockRef, engine, ensureAudio, flash, markRunning, projectRef,
       selectionRef, updateProjectState, updateSelection,
     ],
   );

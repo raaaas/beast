@@ -2,12 +2,8 @@ name: iOS unsigned build
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
-    paths:
-      - "web/**"
-      - "ios/**"
-      - ".github/workflows/ios-build.yml"
+  # Manual builds only: each macOS run bills Actions minutes on a private repo.
+  # When you want a fresh IPA: Actions tab -> "iOS unsigned build" -> Run workflow.
 
 permissions:
   contents: read

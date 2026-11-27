@@ -12,7 +12,8 @@ import {
 import type { MonoModel, Quantize } from "../state/types";
 import { degreeToMidi, midiToFreq } from "./visual/scale";
 import { nextQuantizeCycle, onsetLatencyMs, clampBpm } from "./quantize";
-import { nowMs, type LatencySample } from "./latency";
+import { nowMs, type LatencySample, type PendingLatency } from "./latency";
+import { ensureAudioContext, resumeAudio, stopPlayback, suspendAudio } from "./audioTransport";
 import { validateCode, type Ev, type ValidateResult } from "./validator";
 
 export interface Engine {
@@ -20,6 +21,9 @@ export interface Engine {
   setBpm(bpm: number): void;
   apply(program: string, at: Quantize): Promise<void>;
   hush(): void;
+  stop(): void;
+  pause(): Promise<void>;
+  resume(): Promise<void>;
   validate(code: string): Promise<ValidateResult>;
   onCycle(cb: (cycle: number, pos: number) => void): () => void;
   loadSamples(map: Record<string, string[]> | string): Promise<void>;
@@ -31,26 +35,16 @@ export type { LatencySample } from "./latency";
 export interface PlayEngine extends Engine {
   isReady(): boolean;
   nowCycle(): number;
-  /** Arm a tap-to-onset measurement for the next apply() (called on pad tap). */
   markTap(): void;
   lastLatency(): LatencySample | null;
   onLatency(cb: (sample: LatencySample) => void): () => void;
-  /** Fade the master output to silence over `seconds` (PANIC). */
   fadeOut(seconds: number): Promise<void>;
-  /** Restore the master output after a panic fade. */
   restoreMaster(): void;
-  /** One-off keyboard preview; never touches the scheduler/pattern. */
   audition(model: MonoModel, degree: number, midi?: number): Promise<void>;
-  /** Resume a suspended AudioContext on the next user gesture. */
   ensureRunning?(): Promise<void>;
   dispose(): void;
 }
 
-/**
- * Strudel-backed Engine. `init()` must run inside a user gesture: Strudel
- * creates the AudioContext synchronously inside initStrudel(), then initAudio()
- * resumes it and loads the (bundled) AudioWorklets.
- */
 export class StrudelEngine implements PlayEngine {
   private repl: WebRepl | null = null;
   private initializing: Promise<void> | null = null;
@@ -64,15 +58,9 @@ export class StrudelEngine implements PlayEngine {
   private lastEmit = 0;
   private lastRaw = 0;
   private cycleOffset = 0;
+  private paused = false;
   private tapMark: { perf: number; cycle: number } | null = null;
-  private pendingLatency: {
-    tapPerf: number;
-    tapCycle: number;
-    targetCycle: number;
-    scheduledMs: number;
-    outputLatencyMs: number;
-    mode: Quantize;
-  } | null = null;
+  private pendingLatency: PendingLatency | null = null;
 
   init(): Promise<void> {
     if (this.initializing) return this.initializing;
@@ -108,7 +96,6 @@ export class StrudelEngine implements PlayEngine {
     await evaluate(program, true);
     if (!mark) return;
 
-    // Round up from the post-eval clock so a slow eval is logged truthfully.
     const afterEval = this.nowCycle();
     const targetCycle = Math.max(nextQuantizeCycle(tapCycle, at), Math.ceil(afterEval + 1e-6));
     const outputLatencyMs = this.outputLatencyMs();
@@ -127,18 +114,35 @@ export class StrudelEngine implements PlayEngine {
   }
 
   async ensureRunning(): Promise<void> {
+    if (this.paused) return;
     await this.init();
-    try {
-      const context = getAudioContext();
-      if (context.state === "suspended") await context.resume();
-    } catch (error) {
-      console.warn("[BEAST] could not resume audio context", error);
-    }
+    await ensureAudioContext();
   }
 
   hush(): void {
     this.pendingLatency = null;
     if (this.repl) strudelHush();
+  }
+
+  stop(): void {
+    this.paused = false;
+    this.pendingLatency = null;
+    this.tapMark = null;
+    stopPlayback(this.repl);
+    this.lastRaw = 0;
+    this.cycleOffset = 0;
+    this.lastEmit = 0;
+    for (const listener of this.cycleListeners) listener(0, 0);
+  }
+
+  async pause(): Promise<void> {
+    if (!this.repl || this.paused) return;
+    this.paused = await suspendAudio();
+  }
+
+  async resume(): Promise<void> {
+    if (!this.paused) return;
+    this.paused = !(await resumeAudio());
   }
 
   validate(code: string): Promise<ValidateResult> {
@@ -238,7 +242,6 @@ export class StrudelEngine implements PlayEngine {
     }
   }
 
-  /** Absolute cycle position; keeps counting across hush()/restart. */
   private readClock(): number {
     if (!this.repl) return this.cycleOffset;
     const raw = this.repl.scheduler.now();
