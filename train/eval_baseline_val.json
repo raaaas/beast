@@ -1,0 +1,214 @@
+{
+  "mode": "baseline",
+  "split": "val",
+  "rows": 382,
+  "valid": 380,
+  "valid_rate": 0.9948,
+  "playable": 380,
+  "playable_rate": 0.9948,
+  "by_kind": {
+    "edit": {
+      "rows": 200,
+      "valid": 198,
+      "playable": 198
+    },
+    "grid": {
+      "rows": 182,
+      "valid": 182,
+      "playable": 182
+    }
+  },
+  "instruction_checks": {
+    "add_accent": {
+      "checked": 23,
+      "passed": 23,
+      "rate": 1.0
+    },
+    "add_hats": {
+      "checked": 14,
+      "passed": 14,
+      "rate": 1.0
+    },
+    "change_scale": {
+      "checked": 18,
+      "passed": 18,
+      "rate": 1.0
+    },
+    "darker_filter": {
+      "checked": 36,
+      "passed": 36,
+      "rate": 1.0
+    },
+    "double_time": {
+      "checked": 23,
+      "passed": 23,
+      "rate": 1.0
+    },
+    "more_sparse": {
+      "checked": 19,
+      "passed": 17,
+      "rate": 0.8947
+    },
+    "swap_sample": {
+      "checked": 12,
+      "passed": 12,
+      "rate": 1.0
+    },
+    "swap_wave": {
+      "checked": 19,
+      "passed": 19,
+      "rate": 1.0
+    },
+    "swing_off": {
+      "checked": 8,
+      "passed": 8,
+      "rate": 1.0
+    },
+    "swing_on": {
+      "checked": 13,
+      "passed": 13,
+      "rate": 1.0
+    },
+    "transpose_octave": {
+      "checked": 15,
+      "passed": 15,
+      "rate": 1.0
+    }
+  },
+  "samples": {
+    "edit": [
+      {
+        "id": "edit-000009",
+        "kind": "edit",
+        "group": "bass",
+        "transform": "double_time",
+        "split": "val",
+        "instruction": "play it twice as fast",
+        "code_before": "n(\"0 0 ~@1 0 0 ~@1 0 ~@1 0 7 ~@1 3 3 5 0 ~@1\").scale(\"F#1:minor\").s(\"sawtooth\").lpf(642).lpq(14).lpenv(0.45).decay(0.12).distort(0.25).gain(0.78)",
+        "grid": null,
+        "code_hat": "(n(\"0 0 ~@1 0 0 ~@1 0 ~@1 0 7 ~@1 3 3 5 0 ~@1\").scale(\"F#1:minor\").s(\"sawtooth\").lpf(642).lpq(14).lpenv(0.45).decay(0.12).distort(0.25).gain(0.78)).fast(2)",
+        "valid": true,
+        "events": 22
+      },
+      {
+        "id": "edit-000016",
+        "kind": "edit",
+        "group": "bass",
+        "transform": "change_scale",
+        "split": "val",
+        "instruction": "use a darker scale",
+        "code_before": "n(\"~@1 0 5 0 ~@1 0 7 0 ~@1 0 0 0 ~@2 0 0\").scale(\"F1:double:harmonic:major\").s(\"sawtooth\").lpf(865).lpq(7).lpenv(0.6).decay(0.09).distort(0.08).gain(0.78)",
+        "grid": null,
+        "code_hat": "n(\"~@1 0 5 0 ~@1 0 7 0 ~@1 0 0 0 ~@2 0 0\").scale(\"A1:harmonic:minor\").s(\"sawtooth\").lpf(865).lpq(7).lpenv(0.6).decay(0.09).distort(0.08).gain(0.78)",
+        "valid": true,
+        "events": 11
+      },
+      {
+        "id": "edit-000019",
+        "kind": "edit",
+        "group": "bass",
+        "transform": "swap_wave",
+        "split": "val",
+        "instruction": "swap the synth wave",
+        "code_before": "n(\"0 0 0 0 ~@1 0 0 0 ~@1 0 ~@1 7 ~@1 0 0 ~@1\").scale(\"C1:phrygian\").s(\"sawtooth\").lpf(570).lpq(9).lpenv(0.6).decay(0.09).distort(0.08).gain(0.78)",
+        "grid": null,
+        "code_hat": "n(\"0 0 0 0 ~@1 0 0 0 ~@1 0 ~@1 7 ~@1 0 0 ~@1\").scale(\"C1:phrygian\").s(\"square\").lpf(570).lpq(9).lpenv(0.6).decay(0.09).distort(0.08).gain(0.78)",
+        "valid": true,
+        "events": 11
+      },
+      {
+        "id": "edit-000037",
+        "kind": "edit",
+        "group": "drums",
+        "transform": "swing_on",
+        "split": "val",
+        "instruction": "add swing",
+        "code_before": "stack(s(\"sbd\").struct(\"x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~ x ~\").gain(\"1 0.7 0.7 0.7 1 0.7 0.7 0.7 1 0.7 0.7 0.7 1 0.7 0.7 0.7\"), s(\"sd\").struct(\"~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~\").gain(0.8), s(\"oh\").struct(\"x ~ x x x x x x x ~ x ~ ~ ~ x x\").gain(0.8), s(\"mt\").struct(\"~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~\").gain(0.8)).swingBy(0.06, 4)",
+        "grid": null,
+        "code_hat": "(stack(s(\"sbd\").struct(\"x ~ ~ ~ x ~ ~ ~ x ~ ~ ~ x ~ x ~\").gain(\"1 0.7 0.7 0.7 1 0.7 0.7 0.7 1 0.7 0.7 0.7 1 0.7 0.7 0.7\"), s(\"sd\").struct(\"~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~\").gain(0.8), s(\"oh\").struct(\"x ~ x x x x x x x ~ x ~ ~ ~ x x\").gain(0.8), s(\"mt\").struct(\"~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~\").gain(0.8)).swingBy(0.06, 4)).swingBy(0.15, 4)",
+        "valid": true,
+        "events": 19
+      },
+      {
+        "id": "edit-000059",
+        "kind": "edit",
+        "group": "bass",
+        "transform": "double_time",
+        "split": "val",
+        "instruction": "make it double-time",
+        "code_before": "n(\"~@1 0 ~@1 3 0 0 3 0 0 2 0 ~@1 2 ~@3\").scale(\"C#1:phrygian\").s(\"sawtooth\").lpf(486).lpq(11).lpenv(0.3).decay(0.06).distort(0.25).gain(0.78)",
+        "grid": null,
+        "code_hat": "(n(\"~@1 0 ~@1 3 0 0 3 0 0 2 0 ~@1 2 ~@3\").scale(\"C#1:phrygian\").s(\"sawtooth\").lpf(486).lpq(11).lpenv(0.3).decay(0.06).distort(0.25).gain(0.78)).fast(2)",
+        "valid": true,
+        "events": 20
+      }
+    ],
+    "grid": [
+      {
+        "id": "grid-noisy-000009",
+        "kind": "grid",
+        "group": "bass",
+        "transform": null,
+        "split": "val",
+        "instruction": "repair this noisy transcription and write Strudel code",
+        "code_before": null,
+        "grid": "#BEAST-GRID v1 bpm=126 key=F#m steps=16\nbar 1\nP: ................\nB: f#1....f#1.....f#1....\n",
+        "code_hat": "note(\"f#1 ~@4 f#1 ~@5 f#1 ~@4\").s(\"sawtooth\").gain(0.7)",
+        "valid": true,
+        "events": 3
+      },
+      {
+        "id": "grid-noisy-000016",
+        "kind": "grid",
+        "group": "bass",
+        "transform": null,
+        "split": "val",
+        "instruction": "turn this imperfect grid into Strudel code",
+        "code_before": null,
+        "grid": "#BEAST-GRID v1 bpm=145 key=Fm steps=16\nbar 1\nP: ................\nB: .f1..c#2....f1...f1..\n",
+        "code_hat": "note(\"~ f1 ~@2 c#2 ~@4 f1 ~@3 f1 ~@2\").s(\"sawtooth\").gain(0.7)",
+        "valid": true,
+        "events": 4
+      },
+      {
+        "id": "grid-noisy-000019",
+        "kind": "grid",
+        "group": "bass",
+        "transform": null,
+        "split": "val",
+        "instruction": "turn this imperfect grid into Strudel code",
+        "code_before": null,
+        "grid": "#BEAST-GRID v1 bpm=140 key=Cm steps=16\nbar 1\nP: ....x..x........\nB: c1-.c1..c1.c1....c1.c1\n",
+        "code_hat": "stack(s(\"rim\").struct(\"~ ~ ~ ~ x ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~\").gain(0.8), note(\"c1@2 ~ c1 ~@2 c1 ~ c1 ~@4 c1 ~ c1\").s(\"sawtooth\").gain(0.7))",
+        "valid": true,
+        "events": 8
+      },
+      {
+        "id": "grid-noisy-000037",
+        "kind": "grid",
+        "group": "drums",
+        "transform": null,
+        "split": "val",
+        "instruction": "turn this imperfect grid into Strudel code",
+        "code_before": null,
+        "grid": "#BEAST-GRID v1 bpm=140 key=Am steps=16\nbar 1\nK: x......xx...x.x.\nS: ....x.......x...\nH: x.xxxxx.x.x...xx\nP: ...x..........x.\n",
+        "code_hat": "stack(s(\"sbd\").struct(\"x ~ ~ ~ ~ ~ ~ x x ~ ~ ~ x ~ x ~\").gain(0.8), s(\"cp\").struct(\"~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~\").gain(0.8), s(\"hh\").struct(\"x ~ x x x x x ~ x ~ x ~ ~ ~ x x\").gain(0.8), s(\"rim\").struct(\"~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x ~\").gain(0.8))",
+        "valid": true,
+        "events": 19
+      },
+      {
+        "id": "grid-noisy-000059",
+        "kind": "grid",
+        "group": "bass",
+        "transform": null,
+        "split": "val",
+        "instruction": "transcribe this BEAST-GRID into Strudel code",
+        "code_before": null,
+        "grid": "#BEAST-GRID v1 bpm=132 key=C#m steps=16\nbar 1\nP: x..............x\nB: .....f#1....c#1....c#1\n",
+        "code_hat": "stack(s(\"rim\").struct(\"x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ x\").gain(0.8), note(\"~@5 f#1 ~@4 c#1 ~@4 c#1\").s(\"sawtooth\").gain(0.7))",
+        "valid": true,
+        "events": 5
+      }
+    ]
+  }
+}
