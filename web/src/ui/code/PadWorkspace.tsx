@@ -24,7 +24,15 @@ function VisualPane({
   return <VisualEditor pad={pad} api={api} studio={studio} onSwitchToCode={onSwitchToCode} />;
 }
 
-export function PadWorkspace({ pad, studio }: { pad: Pad; studio: Studio }) {
+export function PadWorkspace({
+  pad,
+  studio,
+  seed,
+}: {
+  pad: Pad;
+  studio: Studio;
+  seed?: { padId: string; text: string } | null;
+}) {
   const [mode, setMode] = useState<Mode>(pad.source === "visual" ? "visual" : "code");
   const mismatch = Boolean(pad.visual) && !isVisualInSync(pad);
 
@@ -121,7 +129,7 @@ export function PadWorkspace({ pad, studio }: { pad: Pad; studio: Studio }) {
         <VisualPane pad={pad} studio={studio} onSwitchToCode={() => setMode("code")} />
       ) : (
         <div class="flex min-h-0 flex-1 gap-3">
-          <PadEditor key={pad.id} pad={pad} studio={studio} />
+          <PadEditor key={pad.id} pad={pad} studio={studio} seed={seed} />
           <PadProperties pad={pad} onPatch={(patch) => studio.updatePad(pad.id, patch)} />
         </div>
       )}

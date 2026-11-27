@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { serializeProject } from "../../state/serialize";
+import { SNIPPET_CREDIT } from "../../lib/snippets";
 import type { Studio } from "../studio/useStudio";
 
 function stamp(value: number): string {
@@ -190,6 +191,9 @@ export function SetScreen({ studio }: { studio: Studio }) {
 
         <p class="rounded-sm border border-outline bg-surface-raised px-3 py-2 font-label text-[12px] uppercase leading-5 tracking-wider text-on-surface-dim">
           AUTOSAVE ON — 2.5 S DEBOUNCE, FLUSH ON HIDE/PAGE UNLOAD
+        </p>
+        <p class="rounded-sm border border-outline bg-background px-3 py-2 font-label text-[12px] uppercase leading-5 tracking-wider text-on-surface-dim">
+          {SNIPPET_CREDIT}
         </p>
         <p class="mt-auto rounded-sm border border-outline bg-background px-3 py-2 font-label text-[12px] uppercase leading-5 tracking-wider text-on-surface-dim">
           TRANSCRIPTION NOTICE: PRIVATE PREP OF COPYRIGHTED SONGS IS FINE; PUBLIC PERFORMANCE MAY NEED LICENSES.

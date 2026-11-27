@@ -9,7 +9,15 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function PadEditor({ pad, studio }: { pad: Pad; studio: Studio }) {
+export function PadEditor({
+  pad,
+  studio,
+  seed,
+}: {
+  pad: Pad;
+  studio: Studio;
+  seed?: { padId: string; text: string } | null;
+}) {
   const engine = studio.engine;
   const [draft, setDraft] = useState(pad.code);
   const [chip, setChip] = useState<ChipState>({ tone: "idle", text: "WAITING FOR INPUT" });
@@ -17,6 +25,10 @@ export function PadEditor({ pad, studio }: { pad: Pad; studio: Studio }) {
   const [running, setRunning] = useState(false);
   const gutterRef = useRef<HTMLDivElement>(null);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    if (seed?.padId === pad.id) setDraft(seed.text);
+  }, [pad.id, seed]);
 
   const runValidation = useMemo(
     () =>

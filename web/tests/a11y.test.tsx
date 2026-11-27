@@ -40,6 +40,7 @@ describe("M8 rendered accessibility audit", () => {
     const toggle = screen.getByRole("switch", { name: "Reduce motion" });
     expect(toggle).toBeTruthy();
     expect(screen.getByText(/TRANSCRIPTION NOTICE/)).toBeTruthy();
+    expect(screen.getByText(/piatra-automation\/strudel-snippets/i)).toBeTruthy();
     expect(screen.getByText(/AUTOSAVE ON/)).toBeTruthy();
     fireEvent.click(toggle);
     await waitFor(() =>

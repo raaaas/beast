@@ -2,12 +2,15 @@ import { useState } from "preact/hooks";
 import type { Studio } from "../studio/useStudio";
 import { PadSelector } from "./PadSelector";
 import { PadWorkspace } from "./PadWorkspace";
+import { PatternBrowser } from "./PatternBrowser";
 
 export function CodeScreen({ studio }: { studio: Studio }) {
   const pads = studio.project.pads;
   const [selectedId, setSelectedId] = useState(
     () => pads.find((pad) => !pad.locked)?.id ?? pads[0]?.id ?? "",
   );
+  const [showPatterns, setShowPatterns] = useState(false);
+  const [seed, setSeed] = useState<{ padId: string; text: string } | null>(null);
   const pad = pads.find((item) => item.id === selectedId) ?? pads[0];
 
   if (!pad) {
@@ -26,7 +29,30 @@ export function CodeScreen({ studio }: { studio: Studio }) {
         playingIds={studio.selection.target}
         onSelect={setSelectedId}
       />
-      <PadWorkspace key={pad.id} pad={pad} studio={studio} />
+      {showPatterns ? (
+        <PatternBrowser
+          locked={pad.locked}
+          onLoad={(text) => {
+            if (pad.locked) return;
+            setSeed({ padId: pad.id, text });
+            studio.flash("PATTERN LOADED — RUN TO APPLY");
+          }}
+          onClose={() => setShowPatterns(false)}
+        />
+      ) : null}
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+        <div class="flex shrink-0 justify-end">
+          <button
+            type="button"
+            aria-expanded={showPatterns}
+            class="h-10 rounded-sm border border-outline bg-surface-raised px-4 font-label text-[12px] uppercase tracking-wider text-on-surface hover:border-primary"
+            onClick={() => setShowPatterns((value) => !value)}
+          >
+            PATTERNS
+          </button>
+        </div>
+        <PadWorkspace key={pad.id} pad={pad} studio={studio} seed={seed} />
+      </div>
     </main>
   );
 }

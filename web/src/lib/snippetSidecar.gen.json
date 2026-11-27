@@ -1,0 +1,1358 @@
+[
+  {
+    "name": "Hello Drums",
+    "path": [
+      "Beginner",
+      "First Patterns",
+      "Hello Drums"
+    ],
+    "text": "s(\"bd sd cp hh\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Basic Kick",
+    "path": [
+      "Beginner",
+      "First Patterns",
+      "Basic Kick"
+    ],
+    "text": "s(\"bd*4\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Simple Beat",
+    "path": [
+      "Beginner",
+      "First Patterns",
+      "Simple Beat"
+    ],
+    "text": "s(\"bd hh bd hh\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Drum Variations",
+    "path": [
+      "Beginner",
+      "First Patterns",
+      "Drum Variations"
+    ],
+    "text": "s(\"<bd sd> hh <hh hh*2>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 3.5
+  },
+  {
+    "name": "First Notes",
+    "path": [
+      "Beginner",
+      "Simple Notes",
+      "First Notes"
+    ],
+    "text": "note(\"c d e f\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Note Numbers",
+    "path": [
+      "Beginner",
+      "Simple Notes",
+      "Note Numbers"
+    ],
+    "text": "note(\"60 62 64 65\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Basic Melody",
+    "path": [
+      "Beginner",
+      "Simple Notes",
+      "Basic Melody"
+    ],
+    "text": "note(\"c3 e3 g3 c4\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Triangle Wave",
+    "path": [
+      "Beginner",
+      "Simple Notes",
+      "Triangle Wave"
+    ],
+    "text": "note(\"c d e f\").s(\"triangle\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Volume Control",
+    "path": [
+      "Beginner",
+      "Basic Chaining",
+      "Volume Control"
+    ],
+    "text": "s(\"bd*2 hh*2\").gain(0.8)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Simple Chain",
+    "path": [
+      "Beginner",
+      "Basic Chaining",
+      "Simple Chain"
+    ],
+    "text": "note(\"c e g\").s(\"sawtooth\").gain(0.7)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 3
+  },
+  {
+    "name": "Octave Jump",
+    "path": [
+      "Beginner",
+      "Basic Chaining",
+      "Octave Jump"
+    ],
+    "text": "note(\"c3 c4 c3 c4\").s(\"sine\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "House Kick",
+    "path": [
+      "Rhythm & Drums",
+      "Drum Patterns",
+      "House Kick"
+    ],
+    "text": "s(\"bd*4\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Basic House",
+    "path": [
+      "Rhythm & Drums",
+      "Drum Patterns",
+      "Basic House"
+    ],
+    "text": "stack(\n  s(\"bd*4\"),\n  s(\"hh*8\").gain(0.7),\n  s(\"~ sd\")\n)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 13
+  },
+  {
+    "name": "Techno Beat",
+    "path": [
+      "Rhythm & Drums",
+      "Drum Patterns",
+      "Techno Beat"
+    ],
+    "text": "stack(\n  s(\"bd*4\"),\n  s(\"hh*8\").gain(0.7),\n  s(\"~ sd\").nudge(0.05)\n).cpm(130)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 28.5
+  },
+  {
+    "name": "TR-909 Style",
+    "path": [
+      "Rhythm & Drums",
+      "Drum Patterns",
+      "TR-909 Style"
+    ],
+    "text": "s(\"bd sd [~ bd] sd, hh*6\")\n.bank(\"RolandTR909\")\n.n(\"<0 1>\")\n.gain(0.7)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 10
+  },
+  {
+    "name": "Three Over Four",
+    "path": [
+      "Rhythm & Drums",
+      "Polyrhythms",
+      "Three Over Four"
+    ],
+    "text": "stack(\n  n(\"10 11 14 17\").sound(\"per\"),\n  n(\"12 18 22\").sound(\"tone\")\n)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 7
+  },
+  {
+    "name": "Polyrhythmic Kick",
+    "path": [
+      "Rhythm & Drums",
+      "Polyrhythms",
+      "Polyrhythmic Kick"
+    ],
+    "text": "s(\"bd(3,8)\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 3
+  },
+  {
+    "name": "Complex Polyrhythm",
+    "path": [
+      "Rhythm & Drums",
+      "Polyrhythms",
+      "Complex Polyrhythm"
+    ],
+    "text": "stack(\n  s(\"bd(3,8)\"),\n  s(\"[~ hh*2]!4\"),\n  s(\"~ sd\").crush(4).room(0.5)\n)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 12
+  },
+  {
+    "name": "Basic Euclidean",
+    "path": [
+      "Rhythm & Drums",
+      "Euclidean Rhythms",
+      "Basic Euclidean"
+    ],
+    "text": "s(\"bd(3,8)\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 3
+  },
+  {
+    "name": "Euclidean with Offset",
+    "path": [
+      "Rhythm & Drums",
+      "Euclidean Rhythms",
+      "Euclidean with Offset"
+    ],
+    "text": "s(\"bd(5,8,2)\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 5
+  },
+  {
+    "name": "Multi Euclidean",
+    "path": [
+      "Rhythm & Drums",
+      "Euclidean Rhythms",
+      "Multi Euclidean"
+    ],
+    "text": "stack(\n  s(\"bd(3,8)\"),\n  s(\"hh(5,8,1)\"),\n  s(\"sd(1,4,2)\")\n)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 9
+  },
+  {
+    "name": "Polymetric Structure",
+    "path": [
+      "Rhythm & Drums",
+      "Polymeter",
+      "Polymetric Structure"
+    ],
+    "text": "sound(\"{per per:6 [~ per:14] per:27, text:17 ~ ~ ~ tone:29}\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 5.5
+  },
+  {
+    "name": "Rotating Pattern",
+    "path": [
+      "Rhythm & Drums",
+      "Polymeter",
+      "Rotating Pattern"
+    ],
+    "text": "sound(\"{bd sd cp, hh*3}\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 12
+  },
+  {
+    "name": "Basic Waveforms",
+    "path": [
+      "Synthesis",
+      "Oscillators",
+      "Basic Waveforms"
+    ],
+    "text": "note(\"c2 <eb2 <g2 g1>>\".fast(2))\n.sound(\"<sawtooth square triangle sine>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Sawtooth Bass",
+    "path": [
+      "Synthesis",
+      "Oscillators",
+      "Sawtooth Bass"
+    ],
+    "text": "note(\"c1 c2 bb0 f1\").s(\"sawtooth\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Square Lead",
+    "path": [
+      "Synthesis",
+      "Oscillators",
+      "Square Lead"
+    ],
+    "text": "note(\"c4 e4 g4 b4\").s(\"square\").gain(0.6)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Sine Pad",
+    "path": [
+      "Synthesis",
+      "Oscillators",
+      "Sine Pad"
+    ],
+    "text": "note(\"<c3e3g3 a2c3e3 f2a2c3 g2b2d3>\").s(\"sine\")\n.slow(2).gain(0.5)",
+    "offlineSafe": true,
+    "valid": false,
+    "error": "pattern has no events"
+  },
+  {
+    "name": "Harmonic Limiter",
+    "path": [
+      "Synthesis",
+      "Oscillators",
+      "Harmonic Limiter"
+    ],
+    "text": "note(\"c2 <eb2 <g2 g1>>\".fast(2))\n.sound(\"sawtooth\")\n.n(\"<32 16 8 4>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "White Noise",
+    "path": [
+      "Synthesis",
+      "Noise Sources",
+      "White Noise"
+    ],
+    "text": "s(\"white*16\").gain(0.3)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 16
+  },
+  {
+    "name": "Pink Noise",
+    "path": [
+      "Synthesis",
+      "Noise Sources",
+      "Pink Noise"
+    ],
+    "text": "s(\"pink*8\").gain(0.4)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 8
+  },
+  {
+    "name": "Brown Noise",
+    "path": [
+      "Synthesis",
+      "Noise Sources",
+      "Brown Noise"
+    ],
+    "text": "s(\"brown*4\").gain(0.5)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Crackle",
+    "path": [
+      "Synthesis",
+      "Noise Sources",
+      "Crackle"
+    ],
+    "text": "s(\"crackle*4\").density(\"<0.01 0.04 0.2 0.5>\".slow(2))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Basic FM",
+    "path": [
+      "Synthesis",
+      "FM Synthesis",
+      "Basic FM"
+    ],
+    "text": "note(\"c e g b\").s(\"sine\")\n.fm(\"<0 1 2 8 16>\")\n.fmh(\"<1 2 1.5 1.61>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "FM Bass",
+    "path": [
+      "Synthesis",
+      "FM Synthesis",
+      "FM Bass"
+    ],
+    "text": "note(\"c2*8\").s(\"sine\")\n.fm(2).fmh(1.5).gain(0.8)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 8
+  },
+  {
+    "name": "Metallic FM",
+    "path": [
+      "Synthesis",
+      "FM Synthesis",
+      "Metallic FM"
+    ],
+    "text": "note(\"d1!8\").s(\"sine\")\n.penv(36).pdecay(.12).decay(.23)\n.fm(8).fmh(1.61)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 8
+  },
+  {
+    "name": "FM Envelope",
+    "path": [
+      "Synthesis",
+      "FM Synthesis",
+      "FM Envelope"
+    ],
+    "text": "note(\"c e g b g e\").s(\"sine\")\n.fm(4)\n.fmattack(\"<0 .05 .1 .2>\")\n.fmdecay(\"<.01 .05 .1 .2>\")\n.fmsustain(\"<1 .75 .5 0>\")\n.fmenv(\"<exp lin>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 6
+  },
+  {
+    "name": "Basic Wavetable",
+    "path": [
+      "Synthesis",
+      "Wavetables",
+      "Basic Wavetable"
+    ],
+    "text": "samples('bubo:waveforms')\nnote(\"c2*8\").s(\"wt_dbass\").n(run(8)).fast(2)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 16
+  },
+  {
+    "name": "Evolving Wavetable",
+    "path": [
+      "Synthesis",
+      "Wavetables",
+      "Evolving Wavetable"
+    ],
+    "text": "note(\"<[g3,b3,e4]!2 [a3,c3,e4] [b3,d3,f#4]>\")\n.n(\"<1 2 3 4 5 6 7 8 9 10>/2\").room(0.5).size(0.9)\n.s('wt_flute').velocity(0.25).often(n => n.ply(2))\n.release(0.125).decay(\"<0.1 0.25 0.3 0.4>\").sustain(0)\n.cutoff(2000).cutoff(\"<1000 2000 4000>\").fast(4)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 22.5
+  },
+  {
+    "name": "Wavetable Scan",
+    "path": [
+      "Synthesis",
+      "Wavetables",
+      "Wavetable Scan"
+    ],
+    "text": "s(\"basique\").bank(\"wt_digital\")\n.note(\"F1\")\n.wt(\"0 0.25 0.5 0.75 1\")\n.warp(\"<0 .25 .5 .75 1>\")\n.warpmode(\"<asym bendp spin logistic sync wormhole>*2\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 1
+  },
+  {
+    "name": "C Major Scale",
+    "path": [
+      "Scales & Harmony",
+      "Basic Scales",
+      "C Major Scale"
+    ],
+    "text": "n(\"0 1 2 3 4 5 6 7\").scale(\"C:major\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 8
+  },
+  {
+    "name": "Minor Pentatonic",
+    "path": [
+      "Scales & Harmony",
+      "Basic Scales",
+      "Minor Pentatonic"
+    ],
+    "text": "n(\"0 2 3 5 6\").scale(\"C:minor\")\n.s(\"piano\").slow(2)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 2.5
+  },
+  {
+    "name": "Dorian Mode",
+    "path": [
+      "Scales & Harmony",
+      "Basic Scales",
+      "Dorian Mode"
+    ],
+    "text": "n(\"0 2 4 6\").scale(\"D:dorian\")\n.s(\"sine\").gain(0.7)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Random Scale",
+    "path": [
+      "Scales & Harmony",
+      "Basic Scales",
+      "Random Scale"
+    ],
+    "text": "n(irand(8)).scale(\"C:minor\")\n.s(\"triangle\").slow(4)",
+    "offlineSafe": true,
+    "valid": false,
+    "error": "pattern has no events"
+  },
+  {
+    "name": "Jazz ii-V-I",
+    "path": [
+      "Scales & Harmony",
+      "Chord Progressions",
+      "Jazz ii-V-I"
+    ],
+    "text": "chord(\"<Dm7 G7 Cmaj7>\").slow(3)\n.s(\"piano\").gain(0.8)",
+    "offlineSafe": true,
+    "valid": false,
+    "error": "pattern has no events"
+  },
+  {
+    "name": "Pop Progression",
+    "path": [
+      "Scales & Harmony",
+      "Chord Progressions",
+      "Pop Progression"
+    ],
+    "text": "chord(\"<C Am F G>\")\n.s(\"sawtooth\").cutoff(800)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 1
+  },
+  {
+    "name": "Minor Progression",
+    "path": [
+      "Scales & Harmony",
+      "Chord Progressions",
+      "Minor Progression"
+    ],
+    "text": "note(\"<[c2 c3]*4 [bb1 bb2]*4 [f2 f3]*4 [eb2 eb3]*4>\")\n.sound(\"gm_synth_bass_1\")\n.lpf(800)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 8
+  },
+  {
+    "name": "Voiced Chords",
+    "path": [
+      "Scales & Harmony",
+      "Chord Progressions",
+      "Voiced Chords"
+    ],
+    "text": "chord(\"<C^7 A7b13 Dm7 G7>*2\")\n.dict('ireal').voicing()\n.s('sawtooth').cutoff(\"800:4:2\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 9.5
+  },
+  {
+    "name": "Basic Arpeggio",
+    "path": [
+      "Scales & Harmony",
+      "Arpeggios",
+      "Basic Arpeggio"
+    ],
+    "text": "note(\"c eb g c4\")\n.clip(2).s(\"gm_electric_guitar_clean\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Broken Chord",
+    "path": [
+      "Scales & Harmony",
+      "Arpeggios",
+      "Broken Chord"
+    ],
+    "text": "note(\"c3 e3 g3 e3\")\n.s(\"piano\").fast(2)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 8
+  },
+  {
+    "name": "Ascending Arp",
+    "path": [
+      "Scales & Harmony",
+      "Arpeggios",
+      "Ascending Arp"
+    ],
+    "text": "n(\"[0,2,4] [1,3,5] [2,4,6] [3,5,7]\")\n.scale(\"C4:major\").s(\"sine\").gain(0.6)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 12
+  },
+  {
+    "name": "Lowpass Filter",
+    "path": [
+      "Effects & Processing",
+      "Filters",
+      "Lowpass Filter"
+    ],
+    "text": "s(\"bd sd,hh*3\").cutoff(\"<4000 2000 1000 500 200 100>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 5
+  },
+  {
+    "name": "Highpass Filter",
+    "path": [
+      "Effects & Processing",
+      "Filters",
+      "Highpass Filter"
+    ],
+    "text": "s(\"bd sd,hh*4\").hcutoff(\"<4000 2000 1000 500 200 100>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 6
+  },
+  {
+    "name": "Resonant Filter",
+    "path": [
+      "Effects & Processing",
+      "Filters",
+      "Resonant Filter"
+    ],
+    "text": "note(\"c e g b\").s(\"sine\")\n.bpf(\"<500 1000 2000 4000>\")\n.bpq(\"<0 .5 1 2>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Filter Sweep",
+    "path": [
+      "Effects & Processing",
+      "Filters",
+      "Filter Sweep"
+    ],
+    "text": "note(\"c2 <eb2 <g2 g1>>\".fast(2))\n.s(\"sawtooth\").lpq(8)\n.lpf(400).lpa(.2).lpenv(4)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Basic Reverb",
+    "path": [
+      "Effects & Processing",
+      "Reverb & Delay",
+      "Basic Reverb"
+    ],
+    "text": "s(\"bd sd [~ bd] sd\").room(.8)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Room Size",
+    "path": [
+      "Effects & Processing",
+      "Reverb & Delay",
+      "Room Size"
+    ],
+    "text": "s(\"bd sd [~ bd] sd\").room(\".8:4\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Delay Effect",
+    "path": [
+      "Effects & Processing",
+      "Reverb & Delay",
+      "Delay Effect"
+    ],
+    "text": "note(\"c a f e\").delay(0.65).delaytime(0.27).delayfeedback(0.8)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Short Delay",
+    "path": [
+      "Effects & Processing",
+      "Reverb & Delay",
+      "Short Delay"
+    ],
+    "text": "note(\"c a f e\").delay(\"0.65:0.27:0.8\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Bit Crusher",
+    "path": [
+      "Effects & Processing",
+      "Distortion",
+      "Bit Crusher"
+    ],
+    "text": "s(\"<bd sd>,hh*3\").fast(2).crush(\"<16 8 7 6 5 4 3 2>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 8
+  },
+  {
+    "name": "Wave Distortion",
+    "path": [
+      "Effects & Processing",
+      "Distortion",
+      "Wave Distortion"
+    ],
+    "text": "s(\"bd sd [~ bd] sd,hh*8\").distort(\"<0 2 3 10:.5>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 12
+  },
+  {
+    "name": "Crushed Snare",
+    "path": [
+      "Effects & Processing",
+      "Distortion",
+      "Crushed Snare"
+    ],
+    "text": "s(\"~ sd\").crush(4).room(0.5)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 1
+  },
+  {
+    "name": "Stereo Pan",
+    "path": [
+      "Effects & Processing",
+      "Dynamics & Pan",
+      "Stereo Pan"
+    ],
+    "text": "s(\"hh\").gain(\"0.4|0.5|0.6\").pan(\"0|.5|1\").fast(16)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 16
+  },
+  {
+    "name": "Auto Pan",
+    "path": [
+      "Effects & Processing",
+      "Dynamics & Pan",
+      "Auto Pan"
+    ],
+    "text": "note(\"c e g b\").s(\"sine\").pan(sine.slow(4))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Gain Control",
+    "path": [
+      "Effects & Processing",
+      "Dynamics & Pan",
+      "Gain Control"
+    ],
+    "text": "s(\"bd*4\").gain(\"<0.8 0.9 1.0 0.7>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Fast Pattern",
+    "path": [
+      "Pattern Transformations",
+      "Speed Changes",
+      "Fast Pattern"
+    ],
+    "text": "s(\"bd hh\").fast(2)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Slow Pattern",
+    "path": [
+      "Pattern Transformations",
+      "Speed Changes",
+      "Slow Pattern"
+    ],
+    "text": "s(\"bd sd hh cp\").slow(2)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 2
+  },
+  {
+    "name": "Variable Speed",
+    "path": [
+      "Pattern Transformations",
+      "Speed Changes",
+      "Variable Speed"
+    ],
+    "text": "s(\"bd hh\").fast(\"<1 2 4 1>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 3
+  },
+  {
+    "name": "Tempo Modulation",
+    "path": [
+      "Pattern Transformations",
+      "Speed Changes",
+      "Tempo Modulation"
+    ],
+    "text": "s(\"bd sd hh\").fast(sine.range(1,4).slow(8))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 7.5
+  },
+  {
+    "name": "Reverse Pattern",
+    "path": [
+      "Pattern Transformations",
+      "Reversing & Chopping",
+      "Reverse Pattern"
+    ],
+    "text": "s(\"bd sd hh hh\").rev()",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Every N Cycles",
+    "path": [
+      "Pattern Transformations",
+      "Reversing & Chopping",
+      "Every N Cycles"
+    ],
+    "text": "s(\"bd sd hh hh\").every(3, p => p.rev())",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Chop Sample",
+    "path": [
+      "Pattern Transformations",
+      "Reversing & Chopping",
+      "Chop Sample"
+    ],
+    "text": "samples('github:yaxu/clean-breaks')\ns(\"amen/4\").fit().chop(16).cut(1)",
+    "offlineSafe": false,
+    "valid": false,
+    "error": "needs external samples"
+  },
+  {
+    "name": "Slice Pattern",
+    "path": [
+      "Pattern Transformations",
+      "Reversing & Chopping",
+      "Slice Pattern"
+    ],
+    "text": "samples('github:yaxu/clean-breaks')\ns(\"amen/4\").fit()\n.slice(8, \"<0 1 2 3 4*2 5 6 [6 7]>*2\")\n.cut(1).rarely(ply(\"2\"))",
+    "offlineSafe": false,
+    "valid": false,
+    "error": "needs external samples"
+  },
+  {
+    "name": "Sometimes",
+    "path": [
+      "Pattern Transformations",
+      "Randomization",
+      "Sometimes"
+    ],
+    "text": "s(\"bd sd hh\").sometimes(x => x.speed(2))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 3
+  },
+  {
+    "name": "Often",
+    "path": [
+      "Pattern Transformations",
+      "Randomization",
+      "Often"
+    ],
+    "text": "s(\"bd*4\").often(x => x.gain(0.5))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Rarely",
+    "path": [
+      "Pattern Transformations",
+      "Randomization",
+      "Rarely"
+    ],
+    "text": "s(\"hh*8\").rarely(x => x.speed(-1))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 8
+  },
+  {
+    "name": "Random Probability",
+    "path": [
+      "Pattern Transformations",
+      "Randomization",
+      "Random Probability"
+    ],
+    "text": "s(\"bd? sd? hh?\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 1
+  },
+  {
+    "name": "Offset Pattern",
+    "path": [
+      "Pattern Transformations",
+      "Offset & Jux",
+      "Offset Pattern"
+    ],
+    "text": "s(\"hh*8\").off(0.125, p => p.gain(0.5))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 16
+  },
+  {
+    "name": "Jux Stereo",
+    "path": [
+      "Pattern Transformations",
+      "Offset & Jux",
+      "Jux Stereo"
+    ],
+    "text": "n(\"0 1 2 3 4 5 6 7\").scale(\"C:minor\").jux(rev)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 16
+  },
+  {
+    "name": "Early/Late",
+    "path": [
+      "Pattern Transformations",
+      "Offset & Jux",
+      "Early/Late"
+    ],
+    "text": "s(\"bd sd\").early(0.1)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 2
+  },
+  {
+    "name": "GitHub Samples",
+    "path": [
+      "Samples & Sampling",
+      "Loading Samples",
+      "GitHub Samples"
+    ],
+    "text": "samples('github:tidalcycles/dirt-samples')\ns(\"bd sd bd sd,hh*16\")",
+    "offlineSafe": false,
+    "valid": false,
+    "error": "needs external samples"
+  },
+  {
+    "name": "Custom URL",
+    "path": [
+      "Samples & Sampling",
+      "Loading Samples",
+      "Custom URL"
+    ],
+    "text": "samples({ rhodes: 'https://cdn.freesound.org/previews/132/132051_316502-lq.mp3' })\ns(\"rhodes\").loopAt(4)",
+    "offlineSafe": false,
+    "valid": false,
+    "error": "needs external samples"
+  },
+  {
+    "name": "Shabda Search",
+    "path": [
+      "Samples & Sampling",
+      "Loading Samples",
+      "Shabda Search"
+    ],
+    "text": "samples('shabda:bass:4,hihat:4,rimshot:2')\nstack(\n  n(\"0 1 2 3 0 1 2 3\").s('bass'),\n  n(\"0 1*2 2 3*2\").s('hihat').clip(1),\n  n(\"~ 0 ~ 1 ~ 0 0 1\").s('rimshot')\n)",
+    "offlineSafe": false,
+    "valid": false,
+    "error": "needs external samples"
+  },
+  {
+    "name": "Begin/End",
+    "path": [
+      "Samples & Sampling",
+      "Sample Manipulation",
+      "Begin/End"
+    ],
+    "text": "s(\"rave\").begin(\"<0 .125 .25 .375 .5 .625 .75 .875>\").fast(2)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 2
+  },
+  {
+    "name": "Speed Control",
+    "path": [
+      "Samples & Sampling",
+      "Sample Manipulation",
+      "Speed Control"
+    ],
+    "text": "s(\"bd*4\").speed(\"<1 1.5 2 0.5>\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Loop At",
+    "path": [
+      "Samples & Sampling",
+      "Sample Manipulation",
+      "Loop At"
+    ],
+    "text": "samples({ rhodes: 'https://cdn.freesound.org/previews/132/132051_316502-lq.mp3' })\ns(\"rhodes\").loopAt(4)",
+    "offlineSafe": false,
+    "valid": false,
+    "error": "needs external samples"
+  },
+  {
+    "name": "Cut Groups",
+    "path": [
+      "Samples & Sampling",
+      "Sample Manipulation",
+      "Cut Groups"
+    ],
+    "text": "s(\"numbers:0 numbers:1 numbers:2 numbers:3\").cut(1)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Basic Chop",
+    "path": [
+      "Samples & Sampling",
+      "Granular",
+      "Basic Chop"
+    ],
+    "text": "s(\"amen\").chop(8).loopAt(4)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 2
+  },
+  {
+    "name": "Chop with Effects",
+    "path": [
+      "Samples & Sampling",
+      "Granular",
+      "Chop with Effects"
+    ],
+    "text": "s(\"groove\").chop(32).loopAt(2)\n.velocity(sine.range(0.5, 1).fast(2))\n.mul(speed(\"0.75 1.5 0.9 1\"))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 16
+  },
+  {
+    "name": "Striate",
+    "path": [
+      "Samples & Sampling",
+      "Granular",
+      "Striate"
+    ],
+    "text": "s(\"numbers:0 numbers:1 numbers:2 numbers:3\").cut(1)\n.every(2, striate(4))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 10
+  },
+  {
+    "name": "Basic Layer",
+    "path": [
+      "Advanced Techniques",
+      "Layering",
+      "Basic Layer"
+    ],
+    "text": "note(\"<g1 bb1 d2 f1>\").layer(\n  x=>x.s(\"sawtooth\").vib(4),\n  x=>x.s(\"square\").add(note(12))\n)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 2
+  },
+  {
+    "name": "Detuned Chorus",
+    "path": [
+      "Advanced Techniques",
+      "Layering",
+      "Detuned Chorus"
+    ],
+    "text": "note(\"<g1 bb1 d2 f1>\")\n.add(note(\"0,.1\"))\n.s(\"sawtooth\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 2
+  },
+  {
+    "name": "Multi-Oscillator",
+    "path": [
+      "Advanced Techniques",
+      "Layering",
+      "Multi-Oscillator"
+    ],
+    "text": "note(\"d f a c\").s(\"sawtooth\")\n.layer(\n  x => x,\n  x => x.add(note(7)).s(\"square\").gain(0.5),\n  x => x.add(note(-12)).s(\"sine\").gain(0.3)\n)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 12
+  },
+  {
+    "name": "LFO Modulation",
+    "path": [
+      "Advanced Techniques",
+      "Modulation",
+      "LFO Modulation"
+    ],
+    "text": "note(\"<c4 bb f eb>*8\")\n.add(note(perlin.range(0,.5)))\n.clip(2).s(\"gm_electric_guitar_clean\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 8
+  },
+  {
+    "name": "Sine Wave Mod",
+    "path": [
+      "Advanced Techniques",
+      "Modulation",
+      "Sine Wave Mod"
+    ],
+    "text": "note(\"c e g\").s(\"sawtooth\")\n.cutoff(sine.range(200, 2000).fast(4))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 3
+  },
+  {
+    "name": "Perlin Noise",
+    "path": [
+      "Advanced Techniques",
+      "Modulation",
+      "Perlin Noise"
+    ],
+    "text": "n(perlin.range(-7,24).segment(16))\n.scale(\"C:scriabin\").s(\"kawai\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 16
+  },
+  {
+    "name": "Random Modulation",
+    "path": [
+      "Advanced Techniques",
+      "Modulation",
+      "Random Modulation"
+    ],
+    "text": "note(\"c e g b\").s(\"sine\")\n.gain(rand.range(0.5, 1))",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Phasing",
+    "path": [
+      "Advanced Techniques",
+      "Complex Patterns",
+      "Phasing"
+    ],
+    "text": "stack(\n  s(\"bd sd\").fast(1),\n  s(\"bd sd\").fast(1.01)\n)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4.5
+  },
+  {
+    "name": "Breakbeat Slice",
+    "path": [
+      "Advanced Techniques",
+      "Complex Patterns",
+      "Breakbeat Slice"
+    ],
+    "text": "samples('github:yaxu/clean-breaks')\ns(\"amen\")\n.splice(8, \"<0 1 2 3 4*2 5 6 [6 7]>*2\")\n.cut(1).rarely(ply(\"2\"))",
+    "offlineSafe": false,
+    "valid": false,
+    "error": "needs external samples"
+  },
+  {
+    "name": "Euclidean Melody",
+    "path": [
+      "Advanced Techniques",
+      "Complex Patterns",
+      "Euclidean Melody"
+    ],
+    "text": "n(tri.range(0,15).euclid(7,16))\n.scale(\"C:scriabin\").s(\"sine\")",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 7
+  },
+  {
+    "name": "Filter Envelope",
+    "path": [
+      "Advanced Techniques",
+      "Complex Patterns",
+      "Filter Envelope"
+    ],
+    "text": "note(\"g1 bb1 <c2 eb2> d2\")\n.s(\"sawtooth\").lpq(8)\n.lpf(400).lpa(.1).lpd(.1).lpenv(4)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Basic ADSR",
+    "path": [
+      "Advanced Techniques",
+      "ADSR Envelopes",
+      "Basic ADSR"
+    ],
+    "text": "note(\"c3 e3 g3 b2\")\n.s(\"saw\")\n.attack(\"<0 .05 .1 .2>\")\n.decay(\"<.1 .2 .3 .4>\")\n.sustain(\"<0 .25 .5 .75 1>\")\n.release(\"<.2 .4 .6 1>\")\n.gain(0.9)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Pluck Envelope",
+    "path": [
+      "Advanced Techniques",
+      "ADSR Envelopes",
+      "Pluck Envelope"
+    ],
+    "text": "note(\"c e g c4\").s(\"sawtooth\")\n.attack(0.01).decay(0.3).sustain(0).release(0.1)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 4
+  },
+  {
+    "name": "Pad Envelope",
+    "path": [
+      "Advanced Techniques",
+      "ADSR Envelopes",
+      "Pad Envelope"
+    ],
+    "text": "note(\"<c3e3g3 a2c3e3 f2a2c3 g2b2d3>\").s(\"saw\")\n.attack(0.01).decay(0.3).sustain(0.5).release(0.6).slow(2)",
+    "offlineSafe": true,
+    "valid": false,
+    "error": "pattern has no events"
+  },
+  {
+    "name": "Ambient Pad",
+    "path": [
+      "Compositions",
+      "Full Tracks",
+      "Ambient Pad"
+    ],
+    "text": "stack(\n  note(\"<c3e3g3 a2c3e3 f2a2c3 g2b2d3>\").s(\"saw\")\n    .chorus(0.4).reverb(0.5)\n    .attack(0.01).decay(0.3).sustain(0.5).release(0.6).slow(2),\n  note(\"c1 a0 f1 g1\").s(\"sine\").slow(4).gain(0.6),\n  s(\"~ ~ ~ sd\").gain(0.3).room(0.8)\n)",
+    "offlineSafe": true,
+    "valid": false,
+    "error": "note(...).s(...).chorus(...).reverb is not a function"
+  },
+  {
+    "name": "House Track",
+    "path": [
+      "Compositions",
+      "Full Tracks",
+      "House Track"
+    ],
+    "text": "stack(\n  s(\"bd*4\"),\n  s(\"~ sd ~ sd\").gain(0.8),\n  s(\"[~ hh]*2\").gain(0.6),\n  note(\"c2(3,8) g1(3,8) c2(5,8)\").s(\"sine\").fm(2).fmh(1.5).gain(0.8)\n).cpm(125)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 39.5
+  },
+  {
+    "name": "Breakbeat",
+    "path": [
+      "Compositions",
+      "Full Tracks",
+      "Breakbeat"
+    ],
+    "text": "samples('github:yaxu/clean-breaks')\nstack(\n  s(\"amen/4\").fit().chop(16).cut(1)\n    .sometimesBy(.5, ply(\"2\"))\n    .sometimesBy(.25, mul(speed(\"-1\"))),\n  note(\"c1 ~ bb0 f1\").s(\"sawtooth\").lpf(400)\n).cpm(140)",
+    "offlineSafe": false,
+    "valid": false,
+    "error": "needs external samples"
+  },
+  {
+    "name": "Jazz Progression",
+    "path": [
+      "Compositions",
+      "Full Tracks",
+      "Jazz Progression"
+    ],
+    "text": "stack(\n  chord(\"<Dm7 G7 Cmaj7 A7>\").slow(2)\n    .s(\"piano\").gain(0.7).room(0.3),\n  note(\"d2 g2 c2 a1\").s(\"gm_acoustic_bass\")\n    .slow(2).gain(0.8),\n  s(\"~ [sd sd] ~ sd\").gain(0.6)\n).cpm(120)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 11
+  },
+  {
+    "name": "Verse Pattern",
+    "path": [
+      "Compositions",
+      "Song Structures",
+      "Verse Pattern"
+    ],
+    "text": "stack(\n  s(\"bd ~ sd ~\"),\n  s(\"[~ hh]*2\").gain(0.5),\n  note(\"c3 ~ e3 g3\").s(\"piano\").gain(0.7)\n)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 7
+  },
+  {
+    "name": "Chorus Build",
+    "path": [
+      "Compositions",
+      "Song Structures",
+      "Chorus Build"
+    ],
+    "text": "stack(\n  s(\"bd*4\"),\n  s(\"hh*8\").gain(0.7),\n  s(\"~ sd\").gain(0.9),\n  note(\"<c3e3g3 a2c3e3>\").s(\"sawtooth\").cutoff(1200)\n)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 14
+  },
+  {
+    "name": "Bridge Section",
+    "path": [
+      "Compositions",
+      "Song Structures",
+      "Bridge Section"
+    ],
+    "text": "stack(\n  s(\"bd ~ ~ ~\"),\n  note(\"<f3a3c4 g3b3d4>\").s(\"sine\").reverb(0.7).slow(2),\n  s(\"~ ~ ~ hh\").gain(0.4)\n)",
+    "offlineSafe": true,
+    "valid": false,
+    "error": "note(...).s(...).reverb is not a function"
+  },
+  {
+    "name": "Techno Template",
+    "path": [
+      "Compositions",
+      "Genre Templates",
+      "Techno Template"
+    ],
+    "text": "stack(\n  s(\"bd(3,8)\"),\n  s(\"[~ hh*2]!4\"),\n  s(\"~ sd\").crush(4).room(0.5),\n  note(\"c1*16\").s(\"sine\").fm(8).fmh(1.5).gain(0.3)\n).cpm(130)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 60.5
+  },
+  {
+    "name": "Drum & Bass",
+    "path": [
+      "Compositions",
+      "Genre Templates",
+      "Drum & Bass"
+    ],
+    "text": "stack(\n  s(\"bd ~ [sd bd] ~\"),\n  s(\"hh*16\").gain(0.4),\n  note(\"c1 ~ eb1 bb0\").s(\"sawtooth\").lpf(200).fast(2)\n).cpm(175)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 73.5
+  },
+  {
+    "name": "Dubstep Wobble",
+    "path": [
+      "Compositions",
+      "Genre Templates",
+      "Dubstep Wobble"
+    ],
+    "text": "stack(\n  s(\"bd ~ ~ ~ bd ~ sd ~\"),\n  note(\"c1\").s(\"sawtooth\")\n    .lpf(sine.range(50, 1000).fast(8))\n    .lpq(10).gain(0.8)\n).cpm(140)",
+    "offlineSafe": true,
+    "valid": true,
+    "eventsPerCycle": 9.5
+  }
+]
