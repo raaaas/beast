@@ -29,4 +29,13 @@ npm run build      # production build
 
 ## Status
 
-M0 — scaffold. See `REPORTS/` for progress per milestone.
+| Milestone | State |
+|---|---|
+| M0–M2b | web shell, engine, stores, visual editors — done |
+| M4 | AI controller (Mock/OpenAI) — done |
+| M5 | MCP server + Library — done |
+| M7 | data factory + LoRA scripts — done |
+| M8 | autosave/panic/accessibility/offline hardening — done |
+| M3 + M6 | iOS shell + MLX runner — **source delivered; owner build required** (`ios/README.md`) |
+
+See `REPORTS/` for evidence per milestone.

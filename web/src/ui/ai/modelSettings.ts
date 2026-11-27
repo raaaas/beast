@@ -1,12 +1,15 @@
 import { MockModel, OpenAICompatModel, type PatternModel } from "../../ai/model";
+import { isNativeBridgeAvailable } from "../../bridge/native";
+import { NativeModel } from "../../bridge/nativeModel";
 
-export type AiProvider = "mock" | "openai";
+export type AiProvider = "mock" | "openai" | "native";
 
 export interface AiModelSettings {
   provider: AiProvider;
   baseUrl: string;
   model: string;
   apiKey: string;
+  nativeModel?: string;
 }
 
 const STORAGE_KEY = "beast.ai.settings.v1";
@@ -16,6 +19,7 @@ const DEFAULTS: AiModelSettings = {
   baseUrl: "http://localhost:8000/v1",
   model: "qwen2.5-coder-7b",
   apiKey: "",
+  nativeModel: "LiquidAI/LFM3-1.7B-MLX-4bit",
 };
 
 export function loadModelSettings(): AiModelSettings {
@@ -24,10 +28,17 @@ export function loadModelSettings(): AiModelSettings {
     if (!raw) return { ...DEFAULTS };
     const parsed = JSON.parse(raw) as Partial<AiModelSettings>;
     return {
-      provider: parsed.provider === "openai" ? "openai" : "mock",
+      provider:
+        parsed.provider === "openai"
+          ? "openai"
+          : parsed.provider === "native" && isNativeBridgeAvailable()
+            ? "native"
+            : "mock",
       baseUrl: typeof parsed.baseUrl === "string" ? parsed.baseUrl : DEFAULTS.baseUrl,
       model: typeof parsed.model === "string" ? parsed.model : DEFAULTS.model,
       apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey : "",
+      nativeModel:
+        typeof parsed.nativeModel === "string" ? parsed.nativeModel : DEFAULTS.nativeModel,
     };
   } catch {
     return { ...DEFAULTS };
@@ -44,6 +55,9 @@ export function saveModelSettings(settings: AiModelSettings): void {
 }
 
 export function createModel(settings: AiModelSettings): PatternModel {
+  if (settings.provider === "native" && isNativeBridgeAvailable()) {
+    return new NativeModel(undefined, settings.nativeModel);
+  }
   if (settings.provider === "openai") {
     return new OpenAICompatModel({
       baseUrl: settings.baseUrl,

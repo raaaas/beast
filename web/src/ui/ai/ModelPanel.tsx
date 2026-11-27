@@ -1,4 +1,5 @@
 import type { AiState } from "../../ai/controller";
+import { isNativeBridgeAvailable } from "../../bridge/native";
 import type { AiModelSettings } from "./modelSettings";
 
 export function ModelPanel({
@@ -15,6 +16,9 @@ export function ModelPanel({
   onUndo: () => void;
 }) {
   const set = (patch: Partial<AiModelSettings>) => onChange({ ...settings, ...patch });
+  const providers: AiModelSettings["provider"][] = isNativeBridgeAvailable()
+    ? ["mock", "openai", "native"]
+    : ["mock", "openai"];
   return (
     <div class="flex flex-col gap-2">
       <div class="flex items-center justify-between border-b border-outline pb-2">
@@ -28,8 +32,8 @@ export function ModelPanel({
         </span>
       </div>
 
-      <div class="grid grid-cols-2 gap-1">
-        {(["mock", "openai"] as const).map((provider) => (
+      <div class={`grid gap-1 ${providers.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+        {providers.map((provider) => (
           <button
             key={provider}
             type="button"
@@ -41,12 +45,30 @@ export function ModelPanel({
             }`}
             onClick={() => set({ provider })}
           >
-            {provider === "mock" ? "MOCK" : "OPENAI"}
+            {provider === "mock" ? "MOCK" : provider === "openai" ? "OPENAI" : "NATIVE"}
           </button>
         ))}
       </div>
 
       <div class="truncate font-code text-[12px] text-on-surface-dim">{info.name}</div>
+
+      {settings.provider === "native" ? (
+        <div class="flex flex-col gap-1.5">
+          <label class="flex flex-col gap-0.5">
+            <span class="font-label text-[12px] uppercase text-on-surface-dim">MLX MODEL ID</span>
+            <input
+              type="text"
+              value={settings.nativeModel ?? "LiquidAI/LFM3-1.7B-MLX-4bit"}
+              spellcheck={false}
+              class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-code text-[12px] text-on-surface"
+              onInput={(event) => set({ nativeModel: event.currentTarget.value })}
+            />
+          </label>
+          <p class="rounded-sm border border-outline bg-surface-raised px-2 py-1.5 font-label text-[12px] uppercase leading-5 text-on-surface-dim">
+            ON-DEVICE MLX — THE FIRST PROMPT DOWNLOADS THE MODEL ON WI-FI.
+          </p>
+        </div>
+      ) : null}
 
       {settings.provider === "openai" ? (
         <div class="flex flex-col gap-1.5">

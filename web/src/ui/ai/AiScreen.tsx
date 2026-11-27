@@ -20,7 +20,7 @@ export function AiScreen({ studio }: { studio: Studio }) {
 
   const model = useMemo(
     () => createModel(settings),
-    [settings.provider, settings.baseUrl, settings.model, settings.apiKey],
+    [settings.provider, settings.baseUrl, settings.model, settings.apiKey, settings.nativeModel],
   );
   const { controller, state } = useAiController(studio, model);
 

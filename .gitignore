@@ -17,3 +17,7 @@ __pycache__/
 
 # Local BEAST server data (BEAST_DATA_DIR)
 BEAST_DATA_DIR/
+
+# iOS copied web build (run ios/scripts/fetch-web-build.sh)
+ios/BeastApp/Resources/web/*
+!ios/BeastApp/Resources/web/.gitkeep

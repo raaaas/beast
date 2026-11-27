@@ -1,0 +1,82 @@
+name: Beast
+options:
+  bundleIdPrefix: com.beast
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "2"
+    SUPPORTS_MACCATALYST: NO
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  MLXSwiftLM:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    exactVersion: 3.33.0
+    # iOS 17 target: disable the FoundationModels adapter (iOS 26+).
+    # UNVERIFIED — requires an XcodeGen with package-trait support.
+    traits: []
+  MLXSwift:
+    url: https://github.com/ml-explore/mlx-swift
+    exactVersion: 0.33.0
+  swift-huggingface:
+    url: https://github.com/huggingface/swift-huggingface
+    exactVersion: 1.0.1
+  swift-transformers:
+    url: https://github.com/huggingface/swift-transformers
+    exactVersion: 1.4.0
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation
+    exactVersion: 0.9.21
+
+targets:
+  BeastApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: BeastApp
+        excludes:
+          - "Resources/web"
+          - "Info.plist"
+          - "BeastApp.entitlements"
+      - path: BeastApp/Resources/web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.beast.console
+        INFOPLIST_FILE: BeastApp/Info.plist
+        CODE_SIGN_ENTITLEMENTS: BeastApp/BeastApp.entitlements
+    dependencies:
+      - package: MLXSwiftLM
+        product: MLXLLM
+      - package: MLXSwiftLM
+        product: MLXLMCommon
+      - package: MLXSwiftLM
+        product: MLXHuggingFace
+      - package: MLXSwift
+        product: MLX
+      - package: swift-huggingface
+        product: HuggingFace
+      - package: swift-transformers
+        product: Tokenizers
+      - package: ZIPFoundation
+
+schemes:
+  BeastApp:
+    build:
+      targets:
+        BeastApp: all
+    run:
+      config: Debug
+    archive:
+      config: Release
