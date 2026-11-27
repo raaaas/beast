@@ -1,7 +1,7 @@
 import { useRef, useState } from "preact/hooks";
 import { Icon } from "./icons";
 
-export type EngineStatus = "idle" | "ready" | "panic";
+export type EngineStatus = "idle" | "ready" | "panic" | "error";
 
 function pad3(value: number): string {
   return String(Math.max(0, Math.floor(value))).padStart(3, "0");
@@ -126,17 +126,23 @@ export function TransportBar({
         >
           <span
             class={`h-2 w-2 rounded-full ${
-              status === "idle" ? "bg-on-surface-dim" : status === "panic" ? "bg-danger" : "bg-primary"
+              status === "idle"
+                ? "bg-on-surface-dim"
+                : status === "panic" || status === "error"
+                  ? "bg-danger"
+                  : "bg-primary"
             }`}
           />
-          <span class={status === "panic" ? "text-danger" : "text-primary"}>
+          <span class={status === "panic" || status === "error" ? "text-danger" : "text-primary"}>
             {status === "idle"
               ? "TAP TO START"
               : status === "panic"
                 ? "PANIC • SAFE LOOP"
-                : latencyMs !== null
-                  ? `LAT ${Math.round(latencyMs)} MS`
-                  : "ENGINE OK"}
+                : status === "error"
+                  ? "ENGINE ERROR"
+                  : latencyMs !== null
+                    ? `LAT ${Math.round(latencyMs)} MS`
+                    : "ENGINE OK"}
           </span>
         </div>
 

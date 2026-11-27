@@ -1,0 +1,34 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/preact";
+import { afterEach, describe, expect, it } from "vitest";
+import { MemoryProjectStore } from "../src/state/projectStore";
+import { App } from "../src/ui/App";
+
+afterEach(cleanup);
+
+describe("Studio shell navigation", () => {
+  it("switches real screens and leaves LIBRARY/AI disabled placeholders", () => {
+    render(<App store={new MemoryProjectStore()} />);
+    const nav = screen.getByRole("navigation");
+
+    const library = within(nav).getByRole("button", { name: /LIBRARY/ }) as HTMLButtonElement;
+    const ai = within(nav).getByRole("button", { name: /AI/ }) as HTMLButtonElement;
+    expect(library.disabled).toBe(true);
+    expect(ai.disabled).toBe(true);
+    expect(screen.getByText("M5")).toBeTruthy();
+    expect(screen.getByText("M4")).toBeTruthy();
+
+    fireEvent.click(within(nav).getByRole("button", { name: "CODE" }));
+    expect(screen.getByRole("textbox", { name: /Code for/ })).toBeTruthy();
+
+    fireEvent.click(within(nav).getByRole("button", { name: "MIXER" }));
+    expect(screen.getByText("CHANNEL STRIPS")).toBeTruthy();
+    expect(screen.getByText("ACTIVE 8/8")).toBeTruthy();
+
+    fireEvent.click(within(nav).getByRole("button", { name: "SET" }));
+    expect(screen.getByText("SAVED SETS")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "SAVE PROJECT" })).toBeTruthy();
+
+    fireEvent.click(within(nav).getByRole("button", { name: "PLAY" }));
+    expect(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ })).toBeTruthy();
+  });
+});

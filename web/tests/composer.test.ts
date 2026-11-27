@@ -12,7 +12,11 @@ function demo(): Project {
   return createDemoProject();
 }
 
-function setChannel(project: Project, col: number, patch: { gain?: number; muted?: boolean; solo?: boolean }) {
+function setChannel(
+  project: Project,
+  col: number,
+  patch: { gain?: number; pan?: number; lpf?: number; muted?: boolean; solo?: boolean },
+) {
   const channel = project.channels.find((item) => item.col === col);
   if (!channel) throw new Error(`missing channel ${col}`);
   Object.assign(channel, patch);
@@ -63,6 +67,18 @@ describe("composeProgram", () => {
     const events = onsets(await evaluateProgram(composeProgram(project, [KICK, OFFBEAT])));
     expect(events.length).toBeGreaterThan(0);
     for (const hap of events) expect(control(hap, "postgain")).toBe(0.42);
+  });
+
+  it("applies channel pan and lpf (cutoff) to the evaluated events", async () => {
+    const project = demo();
+    setChannel(project, 0, { pan: -0.4, lpf: 900 });
+    const events = onsets(await evaluateProgram(composeProgram(project, [KICK])));
+    expect(events).toHaveLength(4);
+    for (const hap of events) {
+      expect(control(hap, "pan")).toBe(-0.4);
+      // Strudel's .lpf() writes the `cutoff` control (core/controls.mjs).
+      expect(control(hap, "cutoff")).toBe(900);
+    }
   });
 
   it("mute removes a channel's events", async () => {

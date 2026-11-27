@@ -1,0 +1,28 @@
+/* Shared shell animations and mixer faders. */
+.screen-fade {
+  animation: screen-fade 120ms ease-out both;
+}
+
+@keyframes screen-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mix-fader {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 28px;
+  height: 100%;
+  accent-color: var(--color-primary);
+  cursor: ns-resize;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-fade {
+    animation: none;
+  }
+}

@@ -1,38 +1,56 @@
-import { Icon, type IconName } from "./icons";
+import { Icon, type IconName } from "../play/icons";
 
-const ITEMS: { label: string; icon: IconName; active: boolean }[] = [
-  { label: "PLAY", icon: "grid", active: true },
-  { label: "CODE", icon: "code", active: false },
-  { label: "LIBRARY", icon: "library", active: false },
-  { label: "MIXER", icon: "mixer", active: false },
-  { label: "AI", icon: "sparkle", active: false },
-  { label: "SET", icon: "settings", active: false },
+export type ScreenTab = "play" | "code" | "mixer" | "set";
+
+interface NavItem {
+  label: string;
+  icon: IconName;
+  tab?: ScreenTab;
+  tag?: string;
+}
+
+const ITEMS: NavItem[] = [
+  { label: "PLAY", icon: "grid", tab: "play" },
+  { label: "CODE", icon: "code", tab: "code" },
+  { label: "LIBRARY", icon: "library", tag: "M5" },
+  { label: "MIXER", icon: "mixer", tab: "mixer" },
+  { label: "AI", icon: "sparkle", tag: "M4" },
+  { label: "SET", icon: "settings", tab: "set" },
 ];
 
-export function NavRail() {
+export function NavRail({ active, onChange }: { active: ScreenTab; onChange: (tab: ScreenTab) => void }) {
   return (
     <nav
       aria-label="Primary console navigation"
       class="flex w-[88px] shrink-0 flex-col border-r border-outline bg-surface"
     >
-      {ITEMS.map((item) => (
-        <button
-          key={item.label}
-          type="button"
-          disabled={!item.active}
-          aria-current={item.active ? "page" : undefined}
-          title={item.active ? item.label : `${item.label} arrives in M2+`}
-          class={`relative flex h-[88px] w-[88px] flex-col items-center justify-center gap-1.5 ${
-            item.active
-              ? "bg-surface-raised text-primary"
-              : "text-on-surface-dim opacity-60"
-          }`}
-        >
-          {item.active ? <span class="absolute inset-y-0 left-0 w-1 bg-primary" /> : null}
-          <Icon name={item.icon} size={28} />
-          <span class="font-label text-label font-semibold uppercase tracking-wider">{item.label}</span>
-        </button>
-      ))}
+      {ITEMS.map((item) => {
+        const enabled = item.tab !== undefined;
+        const selected = item.tab === active;
+        return (
+          <button
+            key={item.label}
+            type="button"
+            disabled={!enabled}
+            aria-current={selected ? "page" : undefined}
+            aria-disabled={!enabled}
+            title={enabled ? item.label : `${item.label} arrives in ${item.tag}`}
+            class={`relative flex h-[88px] w-[88px] flex-col items-center justify-center gap-1.5 ${
+              selected ? "bg-surface-raised text-primary" : "text-on-surface-dim"
+            } ${enabled ? "hover:text-on-surface" : "cursor-not-allowed opacity-45"}`}
+            onClick={() => item.tab && onChange(item.tab)}
+          >
+            {selected ? <span class="absolute inset-y-0 left-0 w-1 bg-primary" /> : null}
+            {item.tag ? (
+              <span class="absolute right-1 top-1 rounded-sm border border-outline px-1 font-label text-[9px] text-on-surface-dim">
+                {item.tag}
+              </span>
+            ) : null}
+            <Icon name={item.icon} size={28} />
+            <span class="font-label text-label font-semibold uppercase tracking-wider">{item.label}</span>
+          </button>
+        );
+      })}
     </nav>
   );
 }

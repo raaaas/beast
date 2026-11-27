@@ -1,0 +1,48 @@
+import { useState } from "preact/hooks";
+import { CodeScreen } from "../code/CodeScreen";
+import { MixerScreen } from "../mixer/MixerScreen";
+import { NavRail, type ScreenTab } from "../play/NavRail";
+import { PlayView } from "../play/PlayView";
+import { TransportBar } from "../play/TransportBar";
+import { SetScreen } from "../set/SetScreen";
+import type { Studio } from "./useStudio";
+import "./studio.css";
+
+export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; initialTab?: ScreenTab }) {
+  const [tab, setTab] = useState<ScreenTab>(initialTab);
+
+  return (
+    <div class="relative flex h-screen min-h-[640px] w-full flex-col overflow-hidden bg-background text-body text-on-surface">
+      <TransportBar
+        bpm={studio.project.master.bpm}
+        cycle={studio.clock.cycle}
+        pos={studio.clock.pos}
+        volume={studio.project.master.volume}
+        status={studio.status}
+        latencyMs={studio.latencyMs}
+        onBpm={studio.setBpm}
+        onVolume={(volume) => studio.updateMaster({ volume }, "now")}
+        onPanic={() => void studio.panic()}
+        onTouch={() => void studio.ensureAudio()}
+      />
+
+      <div class="flex min-h-0 flex-1">
+        <NavRail active={tab} onChange={setTab} />
+        <div class="relative flex min-h-0 min-w-0 flex-1">
+          <div key={tab} class="screen-fade flex min-h-0 min-w-0 flex-1">
+            {tab === "play" ? <PlayView studio={studio} /> : null}
+            {tab === "code" ? <CodeScreen studio={studio} /> : null}
+            {tab === "mixer" ? <MixerScreen studio={studio} /> : null}
+            {tab === "set" ? <SetScreen studio={studio} /> : null}
+          </div>
+        </div>
+      </div>
+
+      {studio.message ? (
+        <div class="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-full border border-outline bg-surface-raised px-4 py-2 font-label text-[12px] uppercase tracking-wider text-on-surface">
+          {studio.message}
+        </div>
+      ) : null}
+    </div>
+  );
+}
