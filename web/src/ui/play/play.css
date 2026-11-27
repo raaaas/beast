@@ -1,0 +1,150 @@
+/* Play screen component styles. Colors/spacing come from tokens.css variables. */
+
+.play-pad {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  border: 1px solid var(--color-outline);
+  border-radius: var(--radius-pad);
+  background: var(--color-surface-raised);
+  color: var(--color-on-surface-dim);
+  text-align: left;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    transform 80ms ease-out,
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.play-pad:hover {
+  border-color: color-mix(in srgb, var(--pad-color) 60%, var(--color-outline));
+}
+
+.play-pad:active {
+  transform: scale(0.97);
+  background: color-mix(in srgb, var(--pad-color) 35%, var(--color-surface-raised));
+}
+
+.play-pad[data-state="playing"] {
+  background: color-mix(in srgb, var(--pad-color) 90%, #000);
+  border-color: var(--pad-color);
+  color: var(--color-background);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--pad-color) 45%, transparent);
+}
+
+.play-pad[data-state="queued"] {
+  border: 2px solid var(--pad-color);
+  color: var(--pad-color);
+  animation: queued-blink 480ms ease-in-out infinite;
+}
+
+.play-pad[data-empty="true"] {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--color-surface) 50%, transparent);
+}
+
+.play-pad[data-ai="true"] {
+  background: linear-gradient(135deg, #ffffff 0%, #d9ddf0 50%, #9fa7c4 100%);
+  border-color: var(--color-group-ai);
+}
+
+.pad-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--pad-color);
+}
+
+.pad-progress {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-background) 35%, transparent);
+}
+
+.pad-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: currentColor;
+  transition: width 120ms linear;
+}
+
+.group-head {
+  border-bottom: 2px solid var(--pad-color);
+}
+
+.beat-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-outline);
+  transition: background-color 90ms ease-out, box-shadow 90ms ease-out;
+}
+
+.beat-dot[data-on="true"] {
+  background: var(--color-primary);
+  box-shadow: 0 0 12px rgba(182, 255, 59, 0.5);
+}
+
+.scene-btn[data-active="true"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-background);
+  box-shadow: 0 0 16px rgba(182, 255, 59, 0.35);
+}
+
+.knob {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.knob input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.fader {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 32px;
+  height: 100%;
+  accent-color: var(--color-primary);
+}
+
+@keyframes queued-blink {
+  0%,
+  100% {
+    border-color: var(--pad-color);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    border-color: transparent;
+    box-shadow: 0 0 16px color-mix(in srgb, var(--pad-color) 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-pad,
+  .beat-dot,
+  .pad-progress > span {
+    transition: none;
+  }
+  .play-pad[data-state="queued"] {
+    animation: none;
+  }
+}

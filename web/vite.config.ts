@@ -5,9 +5,21 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [preact(), tailwindcss()],
+  resolve: {
+    // @kabelsalat/web ships an ESM build ("module") and an IIFE file as "main".
+    // Vite's SSR resolver would take "main"; force the ESM entry everywhere.
+    mainFields: ["module", "main"],
+  },
+  ssr: { resolve: { mainFields: ["module", "main"] } },
   test: {
     environment: "jsdom",
     globals: true,
     include: ["tests/**/*.test.{ts,tsx}"],
+    server: {
+      deps: {
+        // Strudel ships ESM + an IIFE "main"; Node would pick the IIFE.
+        inline: [/@strudel\//, /@kabelsalat\//, /superdough/],
+      },
+    },
   },
 });
