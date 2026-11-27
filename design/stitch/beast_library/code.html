@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BEAST — LIBRARY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0B10',
+        'surface': '#12141C',
+        'surface-raised': '#1A1D28',
+        'outline': '#2A2E3D',
+        'on-surface': '#E8EAF2',
+        'on-surface-dim': '#8B91A7',
+        'primary': '#B6FF3B',
+        'drums': '#FF2E9A',
+        'bass': '#B6FF3B',
+        'synth': '#22E4FF',
+        'sample': '#FFB020',
+        'fx': '#9B6BFF',
+        'ai': '#FFFFFF',
+        'warning': '#FFB020',
+        'danger': '#FF3B4E',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '14px',
+        'pad': '18px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'code': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display': ['28px', { fontWeight: '700' }],
+        'label': ['13px', { fontWeight: '600' }],
+        'body': ['16px', { fontWeight: '400' }],
+        'code': ['15px', { fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600;700&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glow-bass { box-shadow: 0 0 24px rgba(182, 255, 59, 0.45); }
+    .ai-gradient { background: linear-gradient(135deg, #FFFFFF 0%, #D9DDF0 50%, #9FA7C4 100%); }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased selection:bg-primary selection:text-background">
+  <div class="min-h-[1024px] w-full max-w-[1180px] mx-auto bg-background flex flex-col overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- TOP TRANSPORT BAR (64px) -->
+    <header class="h-16 shrink-0 bg-surface border-b border-outline px-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 pr-3 border-r border-outline">
+          <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+          <span class="font-display text-display tracking-tight text-on-surface">BEAST</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" class="h-12 px-3 rounded-sm bg-surface-raised border border-outline flex items-center gap-2">
+            <span class="font-code text-display font-bold tabular-nums text-on-surface leading-none">132</span>
+            <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">BPM</span>
+          </button>
+          <button type="button" class="h-12 px-3 rounded-sm bg-surface-raised border border-outline font-label text-label uppercase tracking-wider text-on-surface">TAP</button>
+        </div>
+
+        <div class="flex items-center gap-3 px-3 h-12 rounded-sm bg-surface-raised border border-outline">
+          <span class="font-code text-[22px] font-semibold tabular-nums text-primary leading-none">048:3</span>
+          <div class="flex items-center gap-1.5" aria-label="Beat indicator">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 px-3 h-12 rounded-sm bg-surface-raised border border-outline">
+          <span class="material-symbols-outlined text-lg text-on-surface-dim" aria-hidden="true">volume_up</span>
+          <div class="w-24 h-2 rounded-full bg-background relative flex items-center">
+            <div class="w-4/5 h-full rounded-full bg-primary"></div>
+            <div class="w-4 h-6 rounded-sm bg-on-surface border border-background absolute left-[76%]"></div>
+          </div>
+          <span class="font-label text-label tabular-nums text-on-surface-dim">-1.2</span>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3 h-9 rounded-full bg-surface-raised border border-outline font-label text-label uppercase tracking-wider text-primary">
+          <span class="w-2 h-2 rounded-full bg-primary"></span>
+          <span>ENGINE OK • 18%</span>
+        </div>
+
+        <button type="button" class="w-[56px] h-[56px] rounded-sm bg-danger text-ai font-label text-label font-semibold uppercase tracking-wider flex items-center justify-center shrink-0">PANIC</button>
+      </div>
+    </header>
+
+    <!-- BODY -->
+    <div class="flex-1 flex min-h-0">
+
+      <!-- LEFT VERTICAL TAB RAIL (88px) -->
+      <nav aria-label="Primary console navigation" class="w-[88px] shrink-0 bg-surface border-r border-outline flex flex-col">
+        <a href="../play/Play.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">grid_view</span>
+          <span class="font-label text-label uppercase tracking-wider">PLAY</span>
+        </a>
+        <a href="../code/Code.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">code</span>
+          <span class="font-label text-label uppercase tracking-wider">CODE</span>
+        </a>
+        <a href="../library/Library.html" aria-current="page" class="relative w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 bg-surface-raised text-primary">
+          <span class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></span>
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">library_music</span>
+          <span class="font-label text-label uppercase tracking-wider">LIBRARY</span>
+        </a>
+        <a href="../mixer/Mixer.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">tune</span>
+          <span class="font-label text-label uppercase tracking-wider">MIXER</span>
+        </a>
+        <a href="../ai/AI.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">auto_awesome</span>
+          <span class="font-label text-label uppercase tracking-wider">AI</span>
+        </a>
+        <a href="../set/Set.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">settings</span>
+          <span class="font-label text-label uppercase tracking-wider">SET</span>
+        </a>
+      </nav>
+
+      <!-- MAIN 3-PANEL LIBRARY LAYOUT -->
+      <main class="flex-1 p-4 grid grid-cols-[320px_1fr_300px] gap-4 min-h-0">
+
+        <!-- LEFT PANEL (320pt): 6 TRACK CARDS + IMPORT + GPU SERVER STATUS -->
+        <aside class="bg-surface border border-outline rounded-md p-3 flex flex-col justify-between gap-3 min-h-0">
+          <div class="flex items-center justify-between border-b border-outline pb-2">
+            <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">TRACKS &amp; STEMS</span>
+            <span class="font-code text-[12px] text-on-surface-dim">6 LOADED</span>
+          </div>
+
+          <div class="flex-1 flex flex-col gap-2 overflow-y-auto pr-1">
+            <!-- Card 1 (Selected) -->
+            <article class="p-3 rounded-sm bg-surface-raised border border-primary flex flex-col gap-2 cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-body text-[15px] font-semibold text-on-surface leading-tight">Warehouse Acid</h3>
+                  <p class="font-body text-[13px] text-on-surface-dim">Klangwerk</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-primary/15 text-primary font-label text-[12px] uppercase">READY</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-on-surface tabular-nums">132 BPM</span>
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-synth">F MIN</span>
+                <div class="flex-1 h-4 flex items-center gap-0.5">
+                  <span class="w-1 h-2 bg-primary"></span><span class="w-1 h-4 bg-primary"></span><span class="w-1 h-3 bg-primary"></span><span class="w-1 h-4 bg-primary"></span><span class="w-1 h-2 bg-drums"></span><span class="w-1 h-3 bg-drums"></span><span class="w-1 h-4 bg-synth"></span><span class="w-1 h-2 bg-synth"></span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 2 -->
+            <article class="p-3 rounded-sm bg-surface-raised border border-outline hover:border-on-surface-dim flex flex-col gap-2 cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-body text-[15px] font-semibold text-on-surface leading-tight">Subway Strobe</h3>
+                  <p class="font-body text-[13px] text-on-surface-dim">Nora Vex</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-warning/15 text-warning font-label text-[12px] uppercase">ANALYZING 40%</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-on-surface tabular-nums">134 BPM</span>
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-synth">A MIN</span>
+                <div class="flex-1 h-4 flex items-center gap-0.5">
+                  <span class="w-1 h-2 bg-on-surface-dim"></span><span class="w-1 h-3 bg-on-surface-dim"></span><span class="w-1 h-2 bg-on-surface-dim"></span><span class="w-1 h-4 bg-on-surface-dim"></span><span class="w-1 h-2 bg-on-surface-dim"></span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 3 -->
+            <article class="p-3 rounded-sm bg-surface-raised border border-outline hover:border-on-surface-dim flex flex-col gap-2 cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-body text-[15px] font-semibold text-on-surface leading-tight">Concrete Echo</h3>
+                  <p class="font-body text-[13px] text-on-surface-dim">Marek 909</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-primary/15 text-primary font-label text-[12px] uppercase">READY</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-on-surface tabular-nums">130 BPM</span>
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-synth">C MIN</span>
+                <div class="flex-1 h-4 flex items-center gap-0.5">
+                  <span class="w-1 h-3 bg-drums"></span><span class="w-1 h-4 bg-drums"></span><span class="w-1 h-2 bg-bass"></span><span class="w-1 h-3 bg-bass"></span><span class="w-1 h-4 bg-synth"></span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 4 -->
+            <article class="p-3 rounded-sm bg-surface-raised border border-outline hover:border-on-surface-dim flex flex-col gap-2 cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-body text-[15px] font-semibold text-on-surface leading-tight">Neon Piston</h3>
+                  <p class="font-body text-[13px] text-on-surface-dim">Vespera</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-primary/15 text-primary font-label text-[12px] uppercase">READY</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-on-surface tabular-nums">136 BPM</span>
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-synth">G MIN</span>
+                <div class="flex-1 h-4 flex items-center gap-0.5">
+                  <span class="w-1 h-2 bg-sample"></span><span class="w-1 h-4 bg-sample"></span><span class="w-1 h-3 bg-drums"></span><span class="w-1 h-4 bg-drums"></span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 5 -->
+            <article class="p-3 rounded-sm bg-surface-raised border border-outline hover:border-on-surface-dim flex flex-col gap-2 cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-body text-[15px] font-semibold text-on-surface leading-tight">Darkroom Dub</h3>
+                  <p class="font-body text-[13px] text-on-surface-dim">Soren K</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-primary/15 text-primary font-label text-[12px] uppercase">READY</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-on-surface tabular-nums">128 BPM</span>
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-synth">D MIN</span>
+                <div class="flex-1 h-4 flex items-center gap-0.5">
+                  <span class="w-1 h-3 bg-fx"></span><span class="w-1 h-2 bg-fx"></span><span class="w-1 h-4 bg-bass"></span><span class="w-1 h-3 bg-bass"></span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 6 -->
+            <article class="p-3 rounded-sm bg-surface-raised border border-outline hover:border-on-surface-dim flex flex-col gap-2 cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-body text-[15px] font-semibold text-on-surface leading-tight">Laser Turbine</h3>
+                  <p class="font-body text-[13px] text-on-surface-dim">Taktil</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-primary/15 text-primary font-label text-[12px] uppercase">READY</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-on-surface tabular-nums">135 BPM</span>
+                <span class="px-2 py-0.5 rounded-sm bg-background border border-outline font-code text-[12px] text-synth">E MIN</span>
+                <div class="flex-1 h-4 flex items-center gap-0.5">
+                  <span class="w-1 h-4 bg-drums"></span><span class="w-1 h-3 bg-synth"></span><span class="w-1 h-4 bg-synth"></span><span class="w-1 h-2 bg-bass"></span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="border-t border-outline pt-3 flex flex-col gap-2">
+            <button type="button" class="w-full min-h-[48px] rounded-sm bg-surface-raised border border-outline text-on-surface font-label text-label uppercase tracking-wider hover:border-primary">IMPORT PACK</button>
+            <div class="flex items-center justify-between px-3 py-2 rounded-sm bg-surface-raised border border-outline">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-primary"></span>
+                <span class="font-label text-[12px] uppercase text-primary">GPU SERVER: CONNECTED</span>
+              </div>
+              <span class="font-code text-[12px] text-on-surface-dim">192.168.1.20</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- CENTER PANEL: LARGE WAVEFORM WITH SECTIONS + 4 STEM ROWS -->
+        <section class="bg-surface border border-outline rounded-md p-4 flex flex-col gap-4 min-w-0">
+          <div class="flex items-center justify-between border-b border-outline pb-3">
+            <div>
+              <h2 class="font-display text-display text-on-surface leading-tight">Warehouse Acid</h2>
+              <p class="font-body text-[14px] text-on-surface-dim">Klangwerk • 132 BPM • F Minor • 05:42</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label uppercase text-primary">STEMS READY</span>
+          </div>
+
+          <!-- Large Waveform with Colored Section Blocks -->
+          <div class="bg-surface-raised border border-outline rounded-md p-3 flex flex-col gap-2">
+            <div class="grid grid-cols-6 gap-1">
+              <div class="px-2 py-1 rounded-sm bg-synth/20 border border-synth text-on-surface font-label text-[12px] uppercase text-center">INTRO</div>
+              <div class="px-2 py-1 rounded-sm bg-warning/20 border border-warning text-on-surface font-label text-[12px] uppercase text-center">BUILD</div>
+              <div class="px-2 py-1 rounded-sm bg-drums/25 border border-drums text-on-surface font-label text-[12px] uppercase text-center">DROP</div>
+              <div class="px-2 py-1 rounded-sm bg-fx/25 border border-fx text-on-surface font-label text-[12px] uppercase text-center">BREAK</div>
+              <div class="px-2 py-1 rounded-sm bg-primary/20 border border-primary text-on-surface font-label text-[12px] uppercase text-center">DROP 2</div>
+              <div class="px-2 py-1 rounded-sm bg-outline/50 border border-outline text-on-surface-dim font-label text-[12px] uppercase text-center">OUTRO</div>
+            </div>
+            <!-- SVG Waveform -->
+            <svg viewBox="0 0 480 88" class="w-full h-24" aria-label="Track waveform">
+              <rect x="0" y="43" width="480" height="2" fill="#2A2E3D"></rect>
+              <g fill="#22E4FF"><rect x="4" y="34" width="3" height="20"></rect><rect x="12" y="28" width="3" height="32"></rect><rect x="20" y="30" width="3" height="28"></rect><rect x="28" y="24" width="3" height="40"></rect><rect x="36" y="26" width="3" height="36"></rect><rect x="44" y="22" width="3" height="44"></rect><rect x="52" y="28" width="3" height="32"></rect><rect x="60" y="24" width="3" height="40"></rect><rect x="68" y="20" width="3" height="48"></rect></g>
+              <g fill="#FFB020"><rect x="84" y="22" width="3" height="44"></rect><rect x="92" y="18" width="3" height="52"></rect><rect x="100" y="14" width="3" height="60"></rect><rect x="108" y="16" width="3" height="56"></rect><rect x="116" y="12" width="3" height="64"></rect><rect x="124" y="10" width="3" height="68"></rect><rect x="132" y="14" width="3" height="60"></rect><rect x="140" y="8" width="3" height="72"></rect><rect x="148" y="12" width="3" height="64"></rect></g>
+              <g fill="#FF2E9A"><rect x="164" y="6" width="3" height="76"></rect><rect x="172" y="4" width="3" height="80"></rect><rect x="180" y="8" width="3" height="72"></rect><rect x="188" y="4" width="3" height="80"></rect><rect x="196" y="10" width="3" height="68"></rect><rect x="204" y="6" width="3" height="76"></rect><rect x="212" y="4" width="3" height="80"></rect><rect x="220" y="8" width="3" height="72"></rect><rect x="228" y="6" width="3" height="76"></rect></g>
+              <g fill="#9B6BFF"><rect x="244" y="26" width="3" height="36"></rect><rect x="252" y="30" width="3" height="28"></rect><rect x="260" y="24" width="3" height="40"></rect><rect x="268" y="28" width="3" height="32"></rect><rect x="276" y="32" width="3" height="24"></rect><rect x="284" y="26" width="3" height="36"></rect><rect x="292" y="20" width="3" height="48"></rect><rect x="300" y="24" width="3" height="40"></rect><rect x="308" y="18" width="3" height="52"></rect></g>
+              <g fill="#B6FF3B"><rect x="324" y="4" width="3" height="80"></rect><rect x="332" y="6" width="3" height="76"></rect><rect x="340" y="4" width="3" height="80"></rect><rect x="348" y="8" width="3" height="72"></rect><rect x="356" y="4" width="3" height="80"></rect><rect x="364" y="6" width="3" height="76"></rect><rect x="372" y="8" width="3" height="72"></rect><rect x="380" y="4" width="3" height="80"></rect><rect x="388" y="6" width="3" height="76"></rect></g>
+              <g fill="#8B91A7"><rect x="404" y="24" width="3" height="40"></rect><rect x="412" y="28" width="3" height="32"></rect><rect x="420" y="32" width="3" height="24"></rect><rect x="428" y="34" width="3" height="20"></rect><rect x="436" y="36" width="3" height="16"></rect><rect x="444" y="38" width="3" height="12"></rect><rect x="452" y="40" width="3" height="8"></rect><rect x="460" y="41" width="3" height="6"></rect><rect x="468" y="42" width="3" height="4"></rect></g>
+            </svg>
+          </div>
+
+          <!-- Four Stem Rows -->
+          <div class="flex-1 flex flex-col justify-between gap-2.5">
+            <!-- DRUMS -->
+            <div class="flex-1 px-3 py-2 rounded-sm bg-surface-raised border border-outline flex items-center gap-3">
+              <span class="w-20 font-label text-label uppercase text-drums shrink-0">DRUMS</span>
+              <div class="flex-1 h-8 flex items-center gap-1">
+                <span class="w-1.5 h-6 bg-drums rounded-sm"></span><span class="w-1.5 h-3 bg-drums rounded-sm"></span><span class="w-1.5 h-7 bg-drums rounded-sm"></span><span class="w-1.5 h-4 bg-drums rounded-sm"></span><span class="w-1.5 h-7 bg-drums rounded-sm"></span><span class="w-1.5 h-5 bg-drums rounded-sm"></span><span class="w-1.5 h-7 bg-drums rounded-sm"></span><span class="w-1.5 h-3 bg-drums rounded-sm"></span><span class="w-1.5 h-6 bg-drums rounded-sm"></span><span class="w-1.5 h-4 bg-drums rounded-sm"></span><span class="w-1.5 h-7 bg-drums rounded-sm"></span><span class="w-1.5 h-3 bg-drums rounded-sm"></span><span class="w-1.5 h-6 bg-drums rounded-sm"></span><span class="w-1.5 h-5 bg-drums rounded-sm"></span>
+              </div>
+              <button type="button" class="px-3 h-10 rounded-sm bg-surface border border-drums/50 text-drums font-label text-label uppercase hover:bg-drums hover:text-background transition-colors">-&gt; PAD</button>
+            </div>
+
+            <!-- BASS -->
+            <div class="flex-1 px-3 py-2 rounded-sm bg-surface-raised border border-outline flex items-center gap-3">
+              <span class="w-20 font-label text-label uppercase text-bass shrink-0">BASS</span>
+              <div class="flex-1 h-8 flex items-center gap-1">
+                <span class="w-1.5 h-5 bg-bass rounded-sm"></span><span class="w-1.5 h-7 bg-bass rounded-sm"></span><span class="w-1.5 h-6 bg-bass rounded-sm"></span><span class="w-1.5 h-4 bg-bass rounded-sm"></span><span class="w-1.5 h-6 bg-bass rounded-sm"></span><span class="w-1.5 h-7 bg-bass rounded-sm"></span><span class="w-1.5 h-5 bg-bass rounded-sm"></span><span class="w-1.5 h-6 bg-bass rounded-sm"></span><span class="w-1.5 h-7 bg-bass rounded-sm"></span><span class="w-1.5 h-4 bg-bass rounded-sm"></span><span class="w-1.5 h-6 bg-bass rounded-sm"></span><span class="w-1.5 h-5 bg-bass rounded-sm"></span><span class="w-1.5 h-7 bg-bass rounded-sm"></span><span class="w-1.5 h-4 bg-bass rounded-sm"></span>
+              </div>
+              <button type="button" class="px-3 h-10 rounded-sm bg-surface border border-bass/50 text-bass font-label text-label uppercase hover:bg-bass hover:text-background transition-colors">-&gt; PAD</button>
+            </div>
+
+            <!-- OTHER -->
+            <div class="flex-1 px-3 py-2 rounded-sm bg-surface-raised border border-outline flex items-center gap-3">
+              <span class="w-20 font-label text-label uppercase text-synth shrink-0">OTHER</span>
+              <div class="flex-1 h-8 flex items-center gap-1">
+                <span class="w-1.5 h-3 bg-synth rounded-sm"></span><span class="w-1.5 h-5 bg-synth rounded-sm"></span><span class="w-1.5 h-6 bg-synth rounded-sm"></span><span class="w-1.5 h-4 bg-synth rounded-sm"></span><span class="w-1.5 h-3 bg-synth rounded-sm"></span><span class="w-1.5 h-6 bg-synth rounded-sm"></span><span class="w-1.5 h-7 bg-synth rounded-sm"></span><span class="w-1.5 h-4 bg-synth rounded-sm"></span><span class="w-1.5 h-5 bg-synth rounded-sm"></span><span class="w-1.5 h-3 bg-synth rounded-sm"></span><span class="w-1.5 h-6 bg-synth rounded-sm"></span><span class="w-1.5 h-4 bg-synth rounded-sm"></span><span class="w-1.5 h-5 bg-synth rounded-sm"></span><span class="w-1.5 h-3 bg-synth rounded-sm"></span>
+              </div>
+              <button type="button" class="px-3 h-10 rounded-sm bg-surface border border-synth/50 text-synth font-label text-label uppercase hover:bg-synth hover:text-background transition-colors">-&gt; PAD</button>
+            </div>
+
+            <!-- VOCALS -->
+            <div class="flex-1 px-3 py-2 rounded-sm bg-surface-raised border border-outline flex items-center gap-3">
+              <span class="w-20 font-label text-label uppercase text-sample shrink-0">VOCALS</span>
+              <div class="flex-1 h-8 flex items-center gap-1">
+                <span class="w-1.5 h-2 bg-sample rounded-sm"></span><span class="w-1.5 h-2 bg-sample rounded-sm"></span><span class="w-1.5 h-6 bg-sample rounded-sm"></span><span class="w-1.5 h-7 bg-sample rounded-sm"></span><span class="w-1.5 h-4 bg-sample rounded-sm"></span><span class="w-1.5 h-2 bg-sample rounded-sm"></span><span class="w-1.5 h-2 bg-sample rounded-sm"></span><span class="w-1.5 h-5 bg-sample rounded-sm"></span><span class="w-1.5 h-6 bg-sample rounded-sm"></span><span class="w-1.5 h-3 bg-sample rounded-sm"></span><span class="w-1.5 h-2 bg-sample rounded-sm"></span><span class="w-1.5 h-5 bg-sample rounded-sm"></span><span class="w-1.5 h-4 bg-sample rounded-sm"></span><span class="w-1.5 h-2 bg-sample rounded-sm"></span>
+              </div>
+              <button type="button" class="px-3 h-10 rounded-sm bg-surface border border-sample/50 text-sample font-label text-label uppercase hover:bg-sample hover:text-background transition-colors">-&gt; PAD</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT PANEL (300pt): TRANSCRIBE TO CODE -->
+        <aside class="bg-surface border border-outline rounded-md p-4 flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between border-b border-outline pb-2">
+              <span class="font-label text-label uppercase tracking-wider text-on-surface">TRANSCRIBE TO CODE</span>
+              <span class="font-code text-[12px] text-primary">16 STEPS</span>
+            </div>
+
+            <p class="font-body text-[14px] text-on-surface-dim">Detected drum &amp; bass pattern from DROP 1 (bars 33–36):</p>
+
+            <!-- Monospace Text Grid (K S H B) -->
+            <div class="bg-surface-raised border border-outline rounded-sm p-3 font-code text-[13px] leading-7 overflow-x-auto whitespace-pre">
+<span class="text-drums">K | x . . . x . . . x . . . x . . .</span>
+<span class="text-drums">S | . . . . x . . . . . . . x . . .</span>
+<span class="text-synth">H | . . x . . . x . . . x . . . x .</span>
+<span class="text-bass">B | x . x . . x . . x . . x . x . .</span></div>
+
+            <!-- Progress Bar -->
+            <div class="flex flex-col gap-1.5 pt-2">
+              <div class="flex items-center justify-between font-label text-[12px] uppercase text-on-surface-dim">
+                <span>TRANSCRIPTION</span>
+                <span class="text-primary tabular-nums">100%</span>
+              </div>
+              <div class="h-2.5 w-full rounded-full bg-background border border-outline overflow-hidden">
+                <div class="h-full w-full bg-primary"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <button type="button" class="w-full min-h-[56px] rounded-sm ai-gradient text-background font-label text-label uppercase tracking-wider font-semibold flex items-center justify-center gap-2 active:scale-[0.97]">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">auto_awesome</span>
+              <span>GENERATE PADS</span>
+            </button>
+            <button type="button" class="w-full min-h-[56px] rounded-sm bg-surface-raised border border-outline text-on-surface font-label text-label uppercase tracking-wider hover:border-primary active:scale-[0.97]">SEND TO CODE TAB</button>
+          </div>
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

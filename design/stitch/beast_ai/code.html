@@ -1,0 +1,332 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BEAST — AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0B10',
+        'surface': '#12141C',
+        'surface-raised': '#1A1D28',
+        'outline': '#2A2E3D',
+        'on-surface': '#E8EAF2',
+        'on-surface-dim': '#8B91A7',
+        'primary': '#B6FF3B',
+        'drums': '#FF2E9A',
+        'bass': '#B6FF3B',
+        'synth': '#22E4FF',
+        'sample': '#FFB020',
+        'fx': '#9B6BFF',
+        'ai': '#FFFFFF',
+        'warning': '#FFB020',
+        'danger': '#FF3B4E',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '14px',
+        'pad': '18px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'code': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display': ['28px', { fontWeight: '700' }],
+        'label': ['13px', { fontWeight: '600' }],
+        'body': ['16px', { fontWeight: '400' }],
+        'code': ['15px', { fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600;700&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glow-bass { box-shadow: 0 0 24px rgba(182, 255, 59, 0.45); }
+    .glow-ai { box-shadow: 0 0 24px rgba(255, 255, 255, 0.25); }
+    .ai-gradient { background: linear-gradient(135deg, #FFFFFF 0%, #D9DDF0 50%, #9FA7C4 100%); }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased selection:bg-primary selection:text-background">
+  <div class="min-h-[1024px] w-full max-w-[1180px] mx-auto bg-background flex flex-col overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- TOP TRANSPORT BAR (64px) -->
+    <header class="h-16 shrink-0 bg-surface border-b border-outline px-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 pr-3 border-r border-outline">
+          <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+          <span class="font-display text-display tracking-tight text-on-surface">BEAST</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" class="h-12 px-3 rounded-sm bg-surface-raised border border-outline flex items-center gap-2">
+            <span class="font-code text-display font-bold tabular-nums text-on-surface leading-none">132</span>
+            <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">BPM</span>
+          </button>
+          <button type="button" class="h-12 px-3 rounded-sm bg-surface-raised border border-outline font-label text-label uppercase tracking-wider text-on-surface">TAP</button>
+        </div>
+
+        <div class="flex items-center gap-3 px-3 h-12 rounded-sm bg-surface-raised border border-outline">
+          <span class="font-code text-[22px] font-semibold tabular-nums text-primary leading-none">048:3</span>
+          <div class="flex items-center gap-1.5" aria-label="Beat indicator">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 px-3 h-12 rounded-sm bg-surface-raised border border-outline">
+          <span class="material-symbols-outlined text-lg text-on-surface-dim" aria-hidden="true">volume_up</span>
+          <div class="w-24 h-2 rounded-full bg-background relative flex items-center">
+            <div class="w-4/5 h-full rounded-full bg-primary"></div>
+            <div class="w-4 h-6 rounded-sm bg-on-surface border border-background absolute left-[76%]"></div>
+          </div>
+          <span class="font-label text-label tabular-nums text-on-surface-dim">-1.2</span>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3 h-9 rounded-full bg-surface-raised border border-outline font-label text-label uppercase tracking-wider text-primary">
+          <span class="w-2 h-2 rounded-full bg-primary"></span>
+          <span>ENGINE OK • 18%</span>
+        </div>
+
+        <button type="button" class="w-[56px] h-[56px] rounded-sm bg-danger text-ai font-label text-label font-semibold uppercase tracking-wider flex items-center justify-center shrink-0">PANIC</button>
+      </div>
+    </header>
+
+    <!-- BODY -->
+    <div class="flex-1 flex min-h-0">
+
+      <!-- LEFT VERTICAL TAB RAIL (88px) -->
+      <nav aria-label="Primary console navigation" class="w-[88px] shrink-0 bg-surface border-r border-outline flex flex-col">
+        <a href="../play/Play.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">grid_view</span>
+          <span class="font-label text-label uppercase tracking-wider">PLAY</span>
+        </a>
+        <a href="../code/Code.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">code</span>
+          <span class="font-label text-label uppercase tracking-wider">CODE</span>
+        </a>
+        <a href="../library/Library.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">library_music</span>
+          <span class="font-label text-label uppercase tracking-wider">LIBRARY</span>
+        </a>
+        <a href="../mixer/Mixer.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">tune</span>
+          <span class="font-label text-label uppercase tracking-wider">MIXER</span>
+        </a>
+        <a href="../ai/AI.html" aria-current="page" class="relative w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 bg-surface-raised text-primary">
+          <span class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></span>
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">auto_awesome</span>
+          <span class="font-label text-label uppercase tracking-wider">AI</span>
+        </a>
+        <a href="../set/Set.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">settings</span>
+          <span class="font-label text-label uppercase tracking-wider">SET</span>
+        </a>
+      </nav>
+
+      <!-- MAIN AI WORKSPACE -->
+      <main class="flex-1 p-4 flex flex-col gap-3 min-h-0">
+
+        <!-- TOP SEGMENTED CONTROL (PROMPT / AUTO / TRANSCRIBE) -->
+        <div class="flex items-center justify-between shrink-0">
+          <div role="tablist" aria-label="AI Mode" class="inline-flex p-1 rounded-sm bg-surface border border-outline gap-1">
+            <button role="tab" aria-selected="false" class="px-5 py-2.5 rounded-sm text-on-surface-dim hover:text-on-surface font-label text-label uppercase tracking-wider">PROMPT</button>
+            <button role="tab" aria-selected="true" class="px-5 py-2.5 rounded-sm bg-primary text-background font-label text-label uppercase tracking-wider font-bold">AUTO</button>
+            <button role="tab" aria-selected="false" class="px-5 py-2.5 rounded-sm text-on-surface-dim hover:text-on-surface font-label text-label uppercase tracking-wider">TRANSCRIBE</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-surface border border-outline font-label text-[12px] uppercase text-primary">MODEL: LOADED</span>
+            <span class="px-3 py-1 rounded-full bg-surface border border-outline font-label text-[12px] uppercase text-on-surface">28 TOK/S</span>
+            <span class="px-3 py-1 rounded-full bg-surface border border-outline font-label text-[12px] uppercase text-on-surface-dim">TEMP 0.7</span>
+          </div>
+        </div>
+
+        <!-- MIDDLE 3-PANEL GRID -->
+        <div class="flex-1 grid grid-cols-[300px_1fr_260px] gap-4 min-h-0">
+
+          <!-- LEFT PANEL (300pt): ENERGY SLIDER + XY PAD + CHANGE EVERY -->
+          <aside class="bg-surface border border-outline rounded-md p-3.5 flex flex-col justify-between gap-3">
+            <div class="flex gap-3 flex-1 min-h-0">
+              <!-- Big Vertical ENERGY Slider -->
+              <div class="w-16 flex flex-col items-center gap-2">
+                <span class="font-label text-[12px] uppercase text-on-surface-dim">ENERGY</span>
+                <div class="flex-1 w-11 relative flex justify-center py-2 bg-surface-raised border border-outline rounded-sm">
+                  <div class="h-full w-2 rounded-full bg-background flex flex-col justify-end overflow-hidden"><div class="w-full h-3/4 bg-primary"></div></div>
+                  <div class="w-10 h-9 rounded-sm bg-on-surface border-2 border-primary absolute top-[22%] flex items-center justify-center"><div class="w-5 h-0.5 bg-background"></div></div>
+                </div>
+                <span class="font-code text-[13px] text-primary tabular-nums">78%</span>
+              </div>
+
+              <!-- XY PAD -->
+              <div class="flex-1 flex flex-col gap-1.5">
+                <div class="flex justify-between font-label text-[12px] uppercase text-on-surface-dim">
+                  <span>BRIGHT</span>
+                  <span class="text-ai">XY</span>
+                </div>
+                <div class="flex-1 rounded-md bg-surface-raised border border-outline relative overflow-hidden">
+                  <div class="absolute inset-x-0 top-1/2 h-px bg-outline"></div>
+                  <div class="absolute inset-y-0 left-1/2 w-px bg-outline"></div>
+                  <!-- Glowing Dot -->
+                  <div class="w-6 h-6 rounded-full ai-gradient border-2 border-primary glow-ai absolute top-[28%] left-[64%] -translate-x-1/2 -translate-y-1/2"></div>
+                  <span class="absolute bottom-2 left-2 font-label text-[12px] uppercase text-on-surface-dim">SPARSE</span>
+                  <span class="absolute bottom-2 right-2 font-label text-[12px] uppercase text-on-surface-dim">DENSE</span>
+                </div>
+                <div class="text-center font-label text-[12px] uppercase text-on-surface-dim">DARK</div>
+              </div>
+            </div>
+
+            <!-- CHANGE EVERY: 4 / 8 / 16 BARS -->
+            <div class="flex flex-col gap-1.5 border-t border-outline pt-3">
+              <span class="font-label text-[12px] uppercase text-on-surface-dim">CHANGE EVERY</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" class="h-11 rounded-sm bg-surface-raised border border-outline font-label text-label uppercase text-on-surface-dim">4 BARS</button>
+                <button type="button" class="h-11 rounded-sm bg-primary/15 border border-primary font-label text-label uppercase text-primary font-bold">8 BARS</button>
+                <button type="button" class="h-11 rounded-sm bg-surface-raised border border-outline font-label text-label uppercase text-on-surface-dim">16 BARS</button>
+              </div>
+            </div>
+          </aside>
+
+          <!-- CENTER: FEED OF 3 AI PROPOSAL CARDS -->
+          <section class="flex flex-col gap-3 overflow-y-auto pr-1">
+            <!-- Card 1 (Newest, White Gradient Border) -->
+            <article class="p-3.5 rounded-md bg-surface-raised border-2 border-ai/80 glow-ai flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-base text-ai">auto_awesome</span>
+                  <span class="font-label text-label uppercase text-bass">ACID 303 • BASS</span>
+                </div>
+                <span class="font-code text-[12px] text-ai">JUST NOW</span>
+              </div>
+              <div class="bg-background border border-outline rounded-sm p-2.5 font-code text-[13px] leading-6">
+                <div class="text-danger bg-danger/10 px-2 rounded-sm">- .lpf(sine.range(400, 4000).slow(8))</div>
+                <div class="text-primary bg-primary/10 px-2 rounded-sm">+ .lpf(sine.range(250, 5200).slow(4)).resonance(18)</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" class="px-4 h-10 rounded-sm bg-primary text-background font-label text-label uppercase font-bold">ACCEPT</button>
+                <button type="button" class="px-4 h-10 rounded-sm bg-surface border border-outline text-on-surface font-label text-label uppercase">REJECT</button>
+                <button type="button" class="ml-auto px-3 h-10 rounded-sm bg-surface border border-outline text-on-surface-dim font-label text-label uppercase flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">lock</span>
+                  <span>LOCK PAD</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Card 2 -->
+            <article class="p-3.5 rounded-md bg-surface border border-outline flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase text-synth">HOOVER • SYNTH</span>
+                <span class="font-code text-[12px] text-on-surface-dim">8 BARS AGO</span>
+              </div>
+              <div class="bg-background border border-outline rounded-sm p-2.5 font-code text-[13px] leading-6">
+                <div class="text-danger bg-danger/10 px-2 rounded-sm">- .note(&#34;f2 ~ f2 eb2&#34;)</div>
+                <div class="text-primary bg-primary/10 px-2 rounded-sm">+ .note(&#34;f2 ab2 f2 eb2&#34;).jux(rev)</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" class="px-4 h-10 rounded-sm bg-primary text-background font-label text-label uppercase font-bold">ACCEPT</button>
+                <button type="button" class="px-4 h-10 rounded-sm bg-surface-raised border border-outline text-on-surface font-label text-label uppercase">REJECT</button>
+                <button type="button" class="ml-auto px-3 h-10 rounded-sm bg-surface-raised border border-outline text-on-surface-dim font-label text-label uppercase flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">lock</span>
+                  <span>LOCK PAD</span>
+                </button>
+              </div>
+            </article>
+
+            <!-- Card 3 -->
+            <article class="p-3.5 rounded-md bg-surface border border-outline flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase text-drums">HAT 16TH • DRUMS 2</span>
+                <span class="font-code text-[12px] text-on-surface-dim">16 BARS AGO</span>
+              </div>
+              <div class="bg-background border border-outline rounded-sm p-2.5 font-code text-[13px] leading-6">
+                <div class="text-danger bg-danger/10 px-2 rounded-sm">- s(&#34;hh*8&#34;).gain(0.6)</div>
+                <div class="text-primary bg-primary/10 px-2 rounded-sm">+ s(&#34;hh*16&#34;).gain(&#34;0.4 0.8&#34;.fast(4))</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" class="px-4 h-10 rounded-sm bg-primary text-background font-label text-label uppercase font-bold">ACCEPT</button>
+                <button type="button" class="px-4 h-10 rounded-sm bg-surface-raised border border-outline text-on-surface font-label text-label uppercase">REJECT</button>
+                <button type="button" class="ml-auto px-3 h-10 rounded-sm bg-surface-raised border border-outline text-on-surface-dim font-label text-label uppercase flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">lock</span>
+                  <span>LOCK PAD</span>
+                </button>
+              </div>
+            </article>
+          </section>
+
+          <!-- RIGHT PANEL (260pt): AI MAY TOUCH (8 Group Toggles, 2 off) -->
+          <aside class="bg-surface border border-outline rounded-md p-3.5 flex flex-col gap-2.5">
+            <span class="font-label text-label uppercase tracking-wider text-on-surface-dim border-b border-outline pb-2">AI MAY TOUCH</span>
+            <div class="flex-1 flex flex-col justify-between gap-1.5">
+              <!-- DRUMS (OFF) -->
+              <div class="flex items-center justify-between px-3 py-2 rounded-sm bg-surface-raised border border-outline">
+                <span class="font-label text-label uppercase text-drums">DRUMS</span>
+                <button type="button" role="switch" aria-checked="false" class="inline-flex h-6 w-11 items-center rounded-full bg-background border border-outline p-0.5"><span class="h-4 w-4 rounded-full bg-on-surface-dim"></span></button>
+              </div>
+              <!-- DRUMS 2 (ON) -->
+              <div class="flex items-center justify-between px-3 py-2 rounded-sm bg-surface-raised border border-outline">
+                <span class="font-label text-label uppercase text-drums">DRUMS 2</span>
+                <button type="button" role="switch" aria-checked="true" class="inline-flex h-6 w-11 items-center justify-end rounded-full bg-primary/20 border border-primary p-0.5"><span class="h-4 w-4 rounded-full bg-primary"></span></button>
+              </div>
+              <!-- BASS (ON) -->
+              <div class="flex items-center justify-between px-3 py-2 rounded-sm bg-surface-raised border border-outline">
+                <span class="font-label text-label uppercase text-bass">BASS</span>
+                <button type="button" role="switch" aria-checked="true" class="inline-flex h-6 w-11 items-center justify-end rounded-full bg-primary/20 border border-primary p-0.5"><span class="h-4 w-4 rounded-full bg-primary"></span></button>
+              </div>
+              <!-- SYNTH (ON) -->
+              <div class="flex items-center justify-between px-3 py-2 rounded-sm bg-surface-raised border border-outline">
+                <span class="font-label text-label uppercase text-synth">SYNTH</span>
+                <button type="button" role="switch" aria-checked="true" class="inline-flex h-6 w-11 items-center justify-end rounded-full bg-primary/20 border border-primary p-0.5"><span class="h-4 w-4 rounded-full bg-primary"></span></button>
+              </div>
+              <!-- SYNTH 2 (ON) -->
+              <div class="flex items-center justify-between px-3 py-2 rounded-sm bg-surface-raised border border-outline">
+                <span class="font-label text-label uppercase text-synth">SYNTH 2</span>
+                <button type="button" role="switch" aria-checked="true" class="inline-flex h-6 w-11 items-center justify-end rounded-full bg-primary/20 border border-primary p-0.5"><span class="h-4 w-4 rounded-full bg-primary"></span></button>
+              </div>
+              <!-- SAMPLE (OFF) -->
+              <div class="flex items-center justify-between px-3 py-2 rounded-sm bg-surface-raised border border-outline">
+                <span class="font-label text-label uppercase text-sample">SAMPLE</span>
+                <button type="button" role="switch" aria-checked="false" class="inline-flex h-6 w-11 items-center rounded-full bg-background border border-outline p-0.5"><span class="h-4 w-4 rounded-full bg-on-surface-dim"></span></button>
+              </div>
+              <!-- FX (ON) -->
+              <div class="flex items-center justify-between px-3 py-2 rounded-sm bg-surface-raised border border-outline">
+                <span class="font-label text-label uppercase text-fx">FX</span>
+                <button type="button" role="switch" aria-checked="true" class="inline-flex h-6 w-11 items-center justify-end rounded-full bg-primary/20 border border-primary p-0.5"><span class="h-4 w-4 rounded-full bg-primary"></span></button>
+              </div>
+              <!-- AI (ON) -->
+              <div class="flex items-center justify-between px-3 py-2 rounded-sm bg-surface-raised border border-outline">
+                <span class="font-label text-label uppercase text-ai">AI</span>
+                <button type="button" role="switch" aria-checked="true" class="inline-flex h-6 w-11 items-center justify-end rounded-full bg-primary/20 border border-primary p-0.5"><span class="h-4 w-4 rounded-full bg-primary"></span></button>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+
+        <!-- BOTTOM: PROMPT INPUT + SEND BUTTON -->
+        <div class="h-14 shrink-0 flex items-center gap-3">
+          <input type="text" placeholder="e.g. drop the kick for 4 bars, bring in acid filter sweep" class="flex-1 h-14 px-4 rounded-sm bg-surface border border-outline font-body text-body text-on-surface placeholder:text-on-surface-dim focus:border-ai focus:ring-0">
+          <button type="button" class="h-14 px-8 rounded-sm ai-gradient text-background font-label text-label uppercase tracking-wider font-bold flex items-center gap-2 active:scale-[0.97]">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">send</span>
+            <span>SEND</span>
+          </button>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

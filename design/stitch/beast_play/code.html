@@ -1,0 +1,684 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BEAST — PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0B10',
+        'surface': '#12141C',
+        'surface-raised': '#1A1D28',
+        'outline': '#2A2E3D',
+        'on-surface': '#E8EAF2',
+        'on-surface-dim': '#8B91A7',
+        'primary': '#B6FF3B',
+        'drums': '#FF2E9A',
+        'bass': '#B6FF3B',
+        'synth': '#22E4FF',
+        'sample': '#FFB020',
+        'fx': '#9B6BFF',
+        'ai': '#FFFFFF',
+        'warning': '#FFB020',
+        'danger': '#FF3B4E',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '14px',
+        'pad': '18px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'code': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display': ['28px', { fontWeight: '700' }],
+        'label': ['13px', { fontWeight: '600' }],
+        'body': ['16px', { fontWeight: '400' }],
+        'code': ['15px', { fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600;700&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glow-drums { box-shadow: 0 0 24px rgba(255, 46, 154, 0.45); }
+    .glow-bass { box-shadow: 0 0 24px rgba(182, 255, 59, 0.45); }
+    .glow-synth { box-shadow: 0 0 24px rgba(34, 228, 255, 0.45); }
+    .glow-sample { box-shadow: 0 0 24px rgba(255, 176, 32, 0.45); }
+    .glow-fx { box-shadow: 0 0 24px rgba(155, 107, 255, 0.45); }
+    .glow-ai { box-shadow: 0 0 24px rgba(255, 255, 255, 0.35); }
+    @keyframes beatPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } 50% { box-shadow: 0 0 16px rgba(182, 255, 59, 0.35); } }
+    .queued-pulse { animation: beatPulse 0.45s ease-in-out infinite; }
+    .ai-gradient { background: linear-gradient(135deg, #FFFFFF 0%, #D9DDF0 50%, #9FA7C4 100%); }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased selection:bg-primary selection:text-background">
+  <div class="min-h-[1024px] w-full max-w-[1180px] mx-auto bg-background flex flex-col overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- TOP TRANSPORT BAR (64px) -->
+    <header class="h-16 shrink-0 bg-surface border-b border-outline px-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 pr-3 border-r border-outline">
+          <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+          <span data-design-text-token="display" class="font-display text-display tracking-tight text-on-surface">BEAST</span>
+        </div>
+
+        <!-- Tap-Tempo BPM -->
+        <div class="flex items-center gap-2">
+          <button type="button" class="h-12 px-3 rounded-sm bg-surface-raised border border-outline flex items-center gap-2 hover:border-primary transition-colors">
+            <span data-design-text-token="display" class="font-code text-display font-bold tabular-nums text-on-surface leading-none">132</span>
+            <span data-design-text-token="label" class="font-label text-label uppercase tracking-wider text-on-surface-dim">BPM</span>
+          </button>
+          <button type="button" class="h-12 px-3 rounded-sm bg-surface-raised border border-outline font-label text-label uppercase tracking-wider text-on-surface hover:border-on-surface-dim active:scale-[0.97]">TAP</button>
+        </div>
+
+        <!-- Bar:Beat Counter + 4 Beat Dots -->
+        <div class="flex items-center gap-3 px-3 h-12 rounded-sm bg-surface-raised border border-outline">
+          <span data-design-text-token="code" class="font-code text-[22px] font-semibold tabular-nums text-primary leading-none">048:3</span>
+          <div class="flex items-center gap-1.5" aria-label="Beat indicator">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <!-- Master Volume Mini Fader -->
+        <div class="flex items-center gap-2 px-3 h-12 rounded-sm bg-surface-raised border border-outline">
+          <span class="material-symbols-outlined text-lg text-on-surface-dim" aria-hidden="true">volume_up</span>
+          <div class="w-24 h-2 rounded-full bg-background relative flex items-center">
+            <div class="w-4/5 h-full rounded-full bg-primary"></div>
+            <div class="w-4 h-6 rounded-sm bg-on-surface border border-background absolute left-[76%]"></div>
+          </div>
+          <span data-design-text-token="label" class="font-label text-label tabular-nums text-on-surface-dim">-1.2</span>
+        </div>
+
+        <!-- Status Chip -->
+        <div data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-2 px-3 h-9 rounded-full bg-surface-raised border border-outline font-label text-label uppercase tracking-wider text-primary">
+          <span class="w-2 h-2 rounded-full bg-primary"></span>
+          <span data-design-text-token="label">ENGINE OK • 18%</span>
+        </div>
+
+        <!-- PANIC Button (56x56) -->
+        <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="w-[56px] h-[56px] rounded-sm bg-danger text-ai font-label text-label font-semibold uppercase tracking-wider flex items-center justify-center shrink-0 active:scale-[0.97]">
+          <span data-design-text-token="label">PANIC</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- BODY: LEFT RAIL (88px) + MAIN CONTENT -->
+    <div class="flex-1 flex min-h-0">
+
+      <!-- LEFT VERTICAL TAB RAIL (88px) -->
+      <nav aria-label="Primary console navigation" class="w-[88px] shrink-0 bg-surface border-r border-outline flex flex-col">
+        <a href="../play/Play.html" aria-current="page" class="relative w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 bg-surface-raised text-primary">
+          <span class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></span>
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">grid_view</span>
+          <span data-design-text-token="label" class="font-label text-label uppercase tracking-wider">PLAY</span>
+        </a>
+        <a href="../code/Code.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">code</span>
+          <span data-design-text-token="label" class="font-label text-label uppercase tracking-wider">CODE</span>
+        </a>
+        <a href="../library/Library.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">library_music</span>
+          <span data-design-text-token="label" class="font-label text-label uppercase tracking-wider">LIBRARY</span>
+        </a>
+        <a href="../mixer/Mixer.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">tune</span>
+          <span data-design-text-token="label" class="font-label text-label uppercase tracking-wider">MIXER</span>
+        </a>
+        <a href="../ai/AI.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">auto_awesome</span>
+          <span data-design-text-token="label" class="font-label text-label uppercase tracking-wider">AI</span>
+        </a>
+        <a href="../set/Set.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">settings</span>
+          <span data-design-text-token="label" class="font-label text-label uppercase tracking-wider">SET</span>
+        </a>
+      </nav>
+
+      <!-- MAIN PLAY WORKSPACE (No scrolling) -->
+      <main class="flex-1 p-4 flex gap-4 min-h-0 overflow-hidden">
+
+        <!-- 8x6 PAD MATRIX + SCENE LAUNCHERS -->
+        <section aria-label="Performance pad grid" class="flex-1 flex flex-col gap-2 min-w-0">
+
+          <!-- Group Headers Row (8 cols + 44px scene spacer) -->
+          <div class="grid grid-cols-[repeat(8,minmax(0,1fr))_44px] gap-2 shrink-0">
+            <!-- 1: DRUMS -->
+            <div class="bg-surface border border-outline rounded-sm px-2 py-1.5 flex flex-col gap-1 border-b-2 border-b-drums">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase tracking-wider text-drums truncate">DRUMS</span>
+                <button type="button" aria-label="Mute DRUMS" class="w-5 h-5 rounded-sm bg-surface-raised border border-outline font-label text-[12px] text-on-surface-dim flex items-center justify-center">M</button>
+              </div>
+              <div class="h-1 w-full rounded-full bg-background overflow-hidden"><div class="h-full w-4/5 bg-drums"></div></div>
+            </div>
+            <!-- 2: DRUMS 2 -->
+            <div class="bg-surface border border-outline rounded-sm px-2 py-1.5 flex flex-col gap-1 border-b-2 border-b-drums">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase tracking-wider text-drums truncate">DRUMS 2</span>
+                <button type="button" aria-label="Mute DRUMS 2" class="w-5 h-5 rounded-sm bg-surface-raised border border-outline font-label text-[12px] text-on-surface-dim flex items-center justify-center">M</button>
+              </div>
+              <div class="h-1 w-full rounded-full bg-background overflow-hidden"><div class="h-full w-3/5 bg-drums"></div></div>
+            </div>
+            <!-- 3: BASS -->
+            <div class="bg-surface border border-outline rounded-sm px-2 py-1.5 flex flex-col gap-1 border-b-2 border-b-bass">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase tracking-wider text-bass truncate">BASS</span>
+                <button type="button" aria-label="Mute BASS" class="w-5 h-5 rounded-sm bg-surface-raised border border-outline font-label text-[12px] text-on-surface-dim flex items-center justify-center">M</button>
+              </div>
+              <div class="h-1 w-full rounded-full bg-background overflow-hidden"><div class="h-full w-5/6 bg-bass"></div></div>
+            </div>
+            <!-- 4: SYNTH -->
+            <div class="bg-surface border border-outline rounded-sm px-2 py-1.5 flex flex-col gap-1 border-b-2 border-b-synth">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase tracking-wider text-synth truncate">SYNTH</span>
+                <button type="button" aria-label="Mute SYNTH" class="w-5 h-5 rounded-sm bg-surface-raised border border-outline font-label text-[12px] text-on-surface-dim flex items-center justify-center">M</button>
+              </div>
+              <div class="h-1 w-full rounded-full bg-background overflow-hidden"><div class="h-full w-3/4 bg-synth"></div></div>
+            </div>
+            <!-- 5: SYNTH 2 -->
+            <div class="bg-surface border border-outline rounded-sm px-2 py-1.5 flex flex-col gap-1 border-b-2 border-b-synth">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase tracking-wider text-synth truncate">SYNTH 2</span>
+                <button type="button" aria-label="Mute SYNTH 2" class="w-5 h-5 rounded-sm bg-surface-raised border border-outline font-label text-[12px] text-on-surface-dim flex items-center justify-center">M</button>
+              </div>
+              <div class="h-1 w-full rounded-full bg-background overflow-hidden"><div class="h-full w-1/4 bg-synth"></div></div>
+            </div>
+            <!-- 6: SAMPLE -->
+            <div class="bg-surface border border-outline rounded-sm px-2 py-1.5 flex flex-col gap-1 border-b-2 border-b-sample">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase tracking-wider text-sample truncate">SAMPLE</span>
+                <button type="button" aria-label="Mute SAMPLE" class="w-5 h-5 rounded-sm bg-surface-raised border border-outline font-label text-[12px] text-on-surface-dim flex items-center justify-center">M</button>
+              </div>
+              <div class="h-1 w-full rounded-full bg-background overflow-hidden"><div class="h-full w-2/3 bg-sample"></div></div>
+            </div>
+            <!-- 7: FX -->
+            <div class="bg-surface border border-outline rounded-sm px-2 py-1.5 flex flex-col gap-1 border-b-2 border-b-fx">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase tracking-wider text-fx truncate">FX</span>
+                <button type="button" aria-label="Mute FX" class="w-5 h-5 rounded-sm bg-surface-raised border border-outline font-label text-[12px] text-on-surface-dim flex items-center justify-center">M</button>
+              </div>
+              <div class="h-1 w-full rounded-full bg-background overflow-hidden"><div class="h-full w-1/2 bg-fx"></div></div>
+            </div>
+            <!-- 8: AI -->
+            <div class="bg-surface border border-outline rounded-sm px-2 py-1.5 flex flex-col gap-1 border-b-2 border-b-ai">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label uppercase tracking-wider text-ai truncate">AI</span>
+                <button type="button" aria-label="Mute AI" class="w-5 h-5 rounded-sm bg-surface-raised border border-outline font-label text-[12px] text-on-surface-dim flex items-center justify-center">M</button>
+              </div>
+              <div class="h-1 w-full rounded-full bg-background overflow-hidden"><div class="h-full w-2/5 ai-gradient"></div></div>
+            </div>
+            <!-- Scene Header -->
+            <div class="flex items-center justify-center font-label text-[12px] uppercase text-on-surface-dim">SCN</div>
+          </div>
+
+          <!-- 6 ROWS x (8 PADS + SCENE BUTTON) -->
+          <div class="flex-1 grid grid-rows-6 gap-2 min-h-0">
+
+            <!-- ROW 1 -->
+            <div class="grid grid-cols-[repeat(8,minmax(0,1fr))_44px] gap-2">
+              <!-- DRUMS (Playing + Locked) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-drums/90 border border-drums glow-drums p-2.5 flex flex-col justify-between text-background cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase truncate">KICK 4X4</span>
+                  <span class="material-symbols-outlined text-[14px] shrink-0" aria-label="Locked">lock</span>
+                </div>
+                <div class="h-1 w-full rounded-full bg-background/30 overflow-hidden"><div class="h-full w-3/4 bg-background"></div></div>
+              </div>
+              <!-- DRUMS 2 (Idle) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer hover:border-drums/60">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">OFFBEAT</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- BASS (Idle) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer hover:border-bass/60">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">SUB ROLL</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-bass shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- SYNTH (Idle) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer hover:border-synth/60">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">PAD WARM</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- SYNTH 2 (Idle) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer hover:border-synth/60">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">ARP 16</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- SAMPLE (Idle) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer hover:border-sample/60">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">BREAK</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-sample shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- FX (Idle) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer hover:border-fx/60">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">RISER</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-fx shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">bolt</span></div>
+              </div>
+              <!-- AI (AI-touched Idle) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-ai/50 p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-ai truncate">AI INTRO</span>
+                  <span class="material-symbols-outlined text-[14px] text-ai shrink-0">auto_awesome</span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- Scene 1 -->
+              <button type="button" aria-label="Launch scene 1" class="rounded-sm bg-surface-raised border border-outline text-on-surface-dim hover:border-primary hover:text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-xl">play_arrow</span>
+              </button>
+            </div>
+
+            <!-- ROW 2 (Active Scene Row) -->
+            <div class="grid grid-cols-[repeat(8,minmax(0,1fr))_44px] gap-2">
+              <!-- DRUMS (Idle) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">KICK HARD</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- DRUMS 2 (Playing) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-drums/90 border border-drums glow-drums p-2.5 flex flex-col justify-between text-background cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase truncate">CLAP 909</span>
+                  <span class="material-symbols-outlined text-[14px] shrink-0">repeat</span>
+                </div>
+                <div class="h-1 w-full rounded-full bg-background/30 overflow-hidden"><div class="h-full w-1/2 bg-background"></div></div>
+              </div>
+              <!-- BASS (Playing) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-bass/90 border border-bass glow-bass p-2.5 flex flex-col justify-between text-background cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase truncate">ACID 303</span>
+                  <span class="material-symbols-outlined text-[14px] shrink-0">repeat</span>
+                </div>
+                <div class="h-1 w-full rounded-full bg-background/30 overflow-hidden"><div class="h-full w-2/3 bg-background"></div></div>
+              </div>
+              <!-- SYNTH (Playing) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-synth/90 border border-synth glow-synth p-2.5 flex flex-col justify-between text-background cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase truncate">HOOVER</span>
+                  <span class="material-symbols-outlined text-[14px] shrink-0">repeat</span>
+                </div>
+                <div class="h-1 w-full rounded-full bg-background/30 overflow-hidden"><div class="h-full w-2/5 bg-background"></div></div>
+              </div>
+              <!-- SYNTH 2 (Queued) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border-2 border-synth queued-pulse p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-synth truncate">STAB CHRD</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <span class="font-label text-[12px] uppercase text-synth">QUEUED</span>
+              </div>
+              <!-- SAMPLE (Playing) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-sample/90 border border-sample glow-sample p-2.5 flex flex-col justify-between text-background cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase truncate">VOX CHOP</span>
+                  <span class="material-symbols-outlined text-[14px] shrink-0">repeat</span>
+                </div>
+                <div class="h-1 w-full rounded-full bg-background/30 overflow-hidden"><div class="h-full w-4/5 bg-background"></div></div>
+              </div>
+              <!-- FX (Playing) -->
+              <div role="button" tabindex="0" class="rounded-pad bg-fx/90 border border-fx glow-fx p-2.5 flex flex-col justify-between text-background cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase truncate">SIDECHAIN</span>
+                  <span class="material-symbols-outlined text-[14px] shrink-0">repeat</span>
+                </div>
+                <div class="h-1 w-full rounded-full bg-background/30 overflow-hidden"><div class="h-full w-1/3 bg-background"></div></div>
+              </div>
+              <!-- AI (Playing + AI-touched) -->
+              <div role="button" tabindex="0" class="rounded-pad ai-gradient border border-ai glow-ai p-2.5 flex flex-col justify-between text-background cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase truncate">AI GROOVE</span>
+                  <span class="material-symbols-outlined text-[14px] shrink-0">auto_awesome</span>
+                </div>
+                <div class="h-1 w-full rounded-full bg-background/30 overflow-hidden"><div class="h-full w-3/5 bg-background"></div></div>
+              </div>
+              <!-- Scene 2 (ACTIVE) -->
+              <button type="button" aria-label="Active scene 2" class="rounded-sm bg-primary text-background glow-bass flex items-center justify-center">
+                <span class="material-symbols-outlined text-xl" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+              </button>
+            </div>
+
+            <!-- ROW 3 -->
+            <div class="grid grid-cols-[repeat(8,minmax(0,1fr))_44px] gap-2">
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border-2 border-drums queued-pulse p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-drums truncate">BREAK KCK</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <span class="font-label text-[12px] uppercase text-drums">QUEUED</span>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">HAT 16TH</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">REESE BS</span>
+                  <span class="material-symbols-outlined text-[14px] text-on-surface-dim shrink-0" aria-label="Locked">lock</span>
+                </div>
+                <div class="flex justify-end"><span class="w-1.5 h-1.5 rounded-full bg-bass"></span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">RAVE LEAD</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">BELL PLK</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">AMEN CUT</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-sample shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">NOISE SWP</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-fx shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">bolt</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">AI FILL</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-ai shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">bolt</span></div>
+              </div>
+              <button type="button" aria-label="Launch scene 3" class="rounded-sm bg-surface-raised border border-outline text-on-surface-dim hover:border-primary hover:text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-xl">play_arrow</span>
+              </button>
+            </div>
+
+            <!-- ROW 4 -->
+            <div class="grid grid-cols-[repeat(8,minmax(0,1fr))_44px] gap-2">
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">HALF TIME</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">RIDE 8TH</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border-2 border-bass queued-pulse p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-bass truncate">SUB DROP</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-bass shrink-0 mt-1"></span>
+                </div>
+                <span class="font-label text-[12px] uppercase text-bass">QUEUED</span>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">CHORD 90S</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">DRONE FM</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">HORN HIT</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-sample shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">bolt</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">TAPE STOP</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-fx shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">pan_tool_alt</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">AI BREAK</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-ai shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <button type="button" aria-label="Launch scene 4" class="rounded-sm bg-surface-raised border border-outline text-on-surface-dim hover:border-primary hover:text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-xl">play_arrow</span>
+              </button>
+            </div>
+
+            <!-- ROW 5 -->
+            <div class="grid grid-cols-[repeat(8,minmax(0,1fr))_44px] gap-2">
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">SNARE RLL</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">bolt</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">SHAKER</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">FM BASS</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-bass shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">DETUNE SW</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- Empty Dashed Slot 1 -->
+              <div role="button" tabindex="0" aria-label="Empty pad slot" class="rounded-pad bg-surface/50 border border-dashed border-outline p-2.5 flex items-center justify-center text-on-surface-dim hover:border-on-surface-dim cursor-pointer">
+                <span class="material-symbols-outlined text-2xl">add</span>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">SIREN DUB</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-sample shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">bolt</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">REVERB TH</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-fx shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">pan_tool_alt</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">AI TEXTUR</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-ai shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <button type="button" aria-label="Launch scene 5" class="rounded-sm bg-surface-raised border border-outline text-on-surface-dim hover:border-primary hover:text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-xl">play_arrow</span>
+              </button>
+            </div>
+
+            <!-- ROW 6 -->
+            <div class="grid grid-cols-[repeat(8,minmax(0,1fr))_44px] gap-2">
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">TOM FILL</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">bolt</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">RIMSHOT</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-drums shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- Empty Dashed Slot 2 -->
+              <div role="button" tabindex="0" aria-label="Empty pad slot" class="rounded-pad bg-surface/50 border border-dashed border-outline p-2.5 flex items-center justify-center text-on-surface-dim hover:border-on-surface-dim cursor-pointer">
+                <span class="material-symbols-outlined text-2xl">add</span>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">OCTAVE UP</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">NOISE ARP</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-synth shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <!-- Empty Dashed Slot 3 -->
+              <div role="button" tabindex="0" aria-label="Empty pad slot" class="rounded-pad bg-surface/50 border border-dashed border-outline p-2.5 flex items-center justify-center text-on-surface-dim hover:border-on-surface-dim cursor-pointer">
+                <span class="material-symbols-outlined text-2xl">add</span>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">BITCRUSH</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-fx shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">pan_tool_alt</span></div>
+              </div>
+              <div role="button" tabindex="0" class="rounded-pad bg-surface-raised border border-outline p-2.5 flex flex-col justify-between cursor-pointer">
+                <div class="flex items-start justify-between gap-1">
+                  <span class="font-label text-label uppercase text-on-surface-dim truncate">AI OUTRO</span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-ai shrink-0 mt-1"></span>
+                </div>
+                <div class="flex justify-end"><span class="material-symbols-outlined text-[14px] text-on-surface-dim">repeat</span></div>
+              </div>
+              <button type="button" aria-label="Launch scene 6" class="rounded-sm bg-surface-raised border border-outline text-on-surface-dim hover:border-primary hover:text-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-xl">play_arrow</span>
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- RIGHT MASTER PANEL (200pt) -->
+        <aside aria-label="Master controls" class="w-[200px] shrink-0 bg-surface border border-outline rounded-md p-3.5 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between border-b border-outline pb-2">
+            <span class="font-label text-label uppercase tracking-wider text-primary">MASTER</span>
+            <span class="font-code text-[12px] text-on-surface-dim tabular-nums">-0.3 dB</span>
+          </div>
+
+          <!-- Knobs Row -->
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Big Filter Knob -->
+            <div class="flex flex-col items-center gap-1 bg-surface-raised border border-outline rounded-sm p-2">
+              <svg width="64" height="64" viewBox="0 0 64 64" aria-label="Master Filter">
+                <circle cx="32" cy="32" r="24" fill="none" stroke="#2A2E3D" stroke-width="5" stroke-dasharray="113 151" stroke-dashoffset="-19" transform="rotate(135 32 32)" stroke-linecap="round"></circle>
+                <circle cx="32" cy="32" r="24" fill="none" stroke="#B6FF3B" stroke-width="5" stroke-dasharray="78 151" transform="rotate(135 32 32)" stroke-linecap="round"></circle>
+                <circle cx="32" cy="32" r="14" fill="#12141C" stroke="#2A2E3D" stroke-width="1.5"></circle>
+                <line x1="32" y1="32" x2="43" y2="21" stroke="#B6FF3B" stroke-width="2.5" stroke-linecap="round"></line>
+              </svg>
+              <span class="font-label text-[12px] uppercase text-on-surface-dim">FILTER</span>
+              <span class="font-code text-[12px] text-primary tabular-nums">1.8 kHz</span>
+            </div>
+
+            <!-- Reverb Knob -->
+            <div class="flex flex-col items-center gap-1 bg-surface-raised border border-outline rounded-sm p-2">
+              <svg width="64" height="64" viewBox="0 0 64 64" aria-label="Master Reverb">
+                <circle cx="32" cy="32" r="24" fill="none" stroke="#2A2E3D" stroke-width="5" stroke-dasharray="113 151" transform="rotate(135 32 32)" stroke-linecap="round"></circle>
+                <circle cx="32" cy="32" r="24" fill="none" stroke="#B6FF3B" stroke-width="5" stroke-dasharray="42 151" transform="rotate(135 32 32)" stroke-linecap="round"></circle>
+                <circle cx="32" cy="32" r="14" fill="#12141C" stroke="#2A2E3D" stroke-width="1.5"></circle>
+                <line x1="32" y1="32" x2="23" y2="22" stroke="#B6FF3B" stroke-width="2.5" stroke-linecap="round"></line>
+              </svg>
+              <span class="font-label text-[12px] uppercase text-on-surface-dim">REVERB</span>
+              <span class="font-code text-[12px] text-on-surface tabular-nums">34%</span>
+            </div>
+          </div>
+
+          <!-- Master Volume Fader -->
+          <div class="flex-1 bg-surface-raised border border-outline rounded-sm p-3 flex items-center justify-center gap-5 min-h-[160px]">
+            <div class="h-full w-3 rounded-full bg-background flex flex-col justify-end overflow-hidden p-0.5">
+              <div class="w-full h-4/5 rounded-full bg-primary"></div>
+            </div>
+            <div class="h-full w-11 relative flex items-center justify-center">
+              <div class="h-full w-2 rounded-full bg-background border border-outline"></div>
+              <div class="w-11 h-11 rounded-sm bg-on-surface border-2 border-primary absolute top-[18%] flex items-center justify-center cursor-ns-resize">
+                <div class="w-6 h-0.5 bg-background"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Large Hold-to-Trigger FX Pads -->
+          <div class="grid grid-cols-2 gap-2 shrink-0">
+            <button type="button" class="h-[64px] rounded-sm bg-surface-raised border border-outline font-label text-label uppercase text-on-surface hover:border-fx active:scale-[0.97]">SWEEP</button>
+            <button type="button" class="h-[64px] rounded-sm bg-fx/90 border border-fx glow-fx font-label text-label uppercase text-background active:scale-[0.97]">STUTTER</button>
+            <button type="button" class="h-[64px] rounded-sm bg-surface-raised border border-outline font-label text-label uppercase text-on-surface hover:border-fx active:scale-[0.97]">REVERSE</button>
+            <button type="button" class="h-[64px] rounded-sm bg-surface-raised border border-outline font-label text-label uppercase text-on-surface hover:border-fx active:scale-[0.97]">KILL LOW</button>
+          </div>
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

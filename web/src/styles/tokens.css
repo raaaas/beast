@@ -1,0 +1,44 @@
+/* BEAST design tokens — single source of truth: ../design/DESIGN.md
+   Tailwind v4 CSS-first config: every @theme variable below also emits a real
+   CSS custom property (--color-primary etc.) that components can use directly. */
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0a0b10;
+  --color-surface: #12141c;
+  --color-surface-raised: #1a1d28;
+  --color-outline: #2a2e3d;
+  --color-on-surface: #e8eaf2;
+  --color-on-surface-dim: #8b91a7;
+
+  --color-primary: #b6ff3b;
+
+  --color-group-drums: #ff2e9a;
+  --color-group-bass: #b6ff3b;
+  --color-group-synth: #22e4ff;
+  --color-group-sample: #ffb020;
+  --color-group-fx: #9b6bff;
+  --color-group-ai: #ffffff;
+
+  --color-warning: #ffb020;
+  --color-danger: #ff3b4e;
+
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+  --font-label: "JetBrains Mono", sans-serif;
+  --font-code: "JetBrains Mono", monospace;
+
+  --text-display: 1.75rem; /* 28 px */
+  --text-label: 0.8125rem; /* 13 px */
+  --text-body: 1rem; /* 16 px */
+  --text-code: 0.9375rem; /* 15 px */
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-pad: 18px;
+}
+
+/* Glow helper: active elements glow in their own color (DESIGN.md §5). */
+.glow-group {
+  box-shadow: 0 0 24px 0 color-mix(in srgb, currentColor 45%, transparent);
+}

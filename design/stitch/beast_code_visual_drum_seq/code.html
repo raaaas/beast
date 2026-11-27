@@ -1,0 +1,421 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BEAST — CODE (Visual: Drum Seq)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#0A0B10',
+        'surface': '#12141C',
+        'surface-raised': '#1A1D28',
+        'outline': '#2A2E3D',
+        'on-surface': '#E8EAF2',
+        'on-surface-dim': '#8B91A7',
+        'primary': '#B6FF3B',
+        'drums': '#FF2E9A',
+        'bass': '#B6FF3B',
+        'synth': '#22E4FF',
+        'sample': '#FFB020',
+        'fx': '#9B6BFF',
+        'ai': '#FFFFFF',
+        'warning': '#FFB020',
+        'danger': '#FF3B4E',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '14px',
+        'pad': '18px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'code': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display': ['28px', { fontWeight: '700' }],
+        'label': ['13px', { fontWeight: '600' }],
+        'body': ['16px', { fontWeight: '400' }],
+        'code': ['15px', { fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;600;700&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .glow-bass { box-shadow: 0 0 24px rgba(182, 255, 59, 0.45); }
+    .glow-drums { box-shadow: 0 0 18px rgba(255, 46, 154, 0.55); }
+    .glow-danger { box-shadow: 0 0 18px rgba(255, 59, 78, 0.5); }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased selection:bg-primary selection:text-background">
+  <div class="min-h-[1024px] w-full max-w-[1180px] mx-auto bg-background flex flex-col overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- TOP TRANSPORT BAR (64px) -->
+    <header class="h-16 shrink-0 bg-surface border-b border-outline px-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 pr-3 border-r border-outline">
+          <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+          <span class="font-display text-display tracking-tight text-on-surface">BEAST</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" class="h-12 px-3 rounded-sm bg-surface-raised border border-outline flex items-center gap-2">
+            <span class="font-code text-display font-bold tabular-nums text-on-surface leading-none">132</span>
+            <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">BPM</span>
+          </button>
+          <button type="button" class="h-12 px-3 rounded-sm bg-surface-raised border border-outline font-label text-label uppercase tracking-wider text-on-surface">TAP</button>
+        </div>
+
+        <div class="flex items-center gap-3 px-3 h-12 rounded-sm bg-surface-raised border border-outline">
+          <span class="font-code text-[22px] font-semibold tabular-nums text-primary leading-none">048:3</span>
+          <div class="flex items-center gap-1.5" aria-label="Beat indicator">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-primary glow-bass"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-outline"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 px-3 h-12 rounded-sm bg-surface-raised border border-outline">
+          <span class="material-symbols-outlined text-lg text-on-surface-dim" aria-hidden="true">volume_up</span>
+          <div class="w-24 h-2 rounded-full bg-background relative flex items-center">
+            <div class="w-4/5 h-full rounded-full bg-primary"></div>
+            <div class="w-4 h-6 rounded-sm bg-on-surface border border-background absolute left-[76%]"></div>
+          </div>
+          <span class="font-label text-label tabular-nums text-on-surface-dim">-1.2</span>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3 h-9 rounded-full bg-surface-raised border border-outline font-label text-label uppercase tracking-wider text-primary">
+          <span class="w-2 h-2 rounded-full bg-primary"></span>
+          <span>ENGINE OK • 18%</span>
+        </div>
+
+        <button type="button" class="w-[56px] h-[56px] rounded-sm bg-danger text-ai font-label text-label font-semibold uppercase tracking-wider flex items-center justify-center shrink-0">PANIC</button>
+      </div>
+    </header>
+
+    <!-- BODY -->
+    <div class="flex-1 flex min-h-0">
+
+      <!-- LEFT VERTICAL TAB RAIL (88px) -->
+      <nav aria-label="Primary console navigation" class="w-[88px] shrink-0 bg-surface border-r border-outline flex flex-col">
+        <a href="../play/Play.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">grid_view</span>
+          <span class="font-label text-label uppercase tracking-wider">PLAY</span>
+        </a>
+        <a href="../code/Code.html" aria-current="page" class="relative w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 bg-surface-raised text-primary">
+          <span class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></span>
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">code</span>
+          <span class="font-label text-label uppercase tracking-wider">CODE</span>
+        </a>
+        <a href="../library/Library.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">library_music</span>
+          <span class="font-label text-label uppercase tracking-wider">LIBRARY</span>
+        </a>
+        <a href="../mixer/Mixer.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">tune</span>
+          <span class="font-label text-label uppercase tracking-wider">MIXER</span>
+        </a>
+        <a href="../ai/AI.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">auto_awesome</span>
+          <span class="font-label text-label uppercase tracking-wider">AI</span>
+        </a>
+        <a href="../set/Set.html" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-1.5 text-on-surface-dim hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">settings</span>
+          <span class="font-label text-label uppercase tracking-wider">SET</span>
+        </a>
+      </nav>
+
+      <!-- MAIN 3-PANEL LAYOUT -->
+      <main class="flex-1 p-3 grid grid-cols-[220px_1fr_270px] gap-3 min-h-0">
+
+        <!-- LEFT PANEL: PAD TREE -->
+        <aside class="bg-surface border border-outline rounded-md p-3 flex flex-col justify-between min-h-0">
+          <div class="flex flex-col gap-2.5 overflow-y-auto pr-1">
+            <div class="flex items-center justify-between border-b border-outline pb-2">
+              <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">PAD TREE</span>
+              <span class="font-code text-[12px] text-on-surface-dim">45 PADS</span>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-2 px-2 py-0.5 font-label text-label uppercase text-drums"><span class="w-2 h-2 rounded-full bg-drums"></span><span>DRUMS</span></div>
+              <button type="button" class="text-left px-3 py-2 rounded-sm bg-surface-raised border border-drums text-drums font-label text-label uppercase flex items-center justify-between"><span>KICK 4X4</span><span class="w-2 h-2 rounded-full bg-drums glow-drums"></span></button>
+              <button type="button" class="text-left px-3 py-1.5 rounded-sm text-on-surface-dim hover:bg-surface-raised font-label text-label uppercase">KICK HARD</button>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-2 px-2 py-0.5 font-label text-label uppercase text-drums"><span class="w-2 h-2 rounded-full bg-drums"></span><span>DRUMS 2</span></div>
+              <button type="button" class="text-left px-3 py-1.5 rounded-sm text-on-surface-dim hover:bg-surface-raised font-label text-label uppercase">CLAP 909</button>
+              <button type="button" class="text-left px-3 py-1.5 rounded-sm text-on-surface-dim hover:bg-surface-raised font-label text-label uppercase">HAT 16TH</button>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-2 px-2 py-0.5 font-label text-label uppercase text-bass"><span class="w-2 h-2 rounded-full bg-bass"></span><span>BASS</span></div>
+              <button type="button" class="text-left px-3 py-1.5 rounded-sm text-on-surface-dim hover:bg-surface-raised font-label text-label uppercase">SUB ROLL</button>
+              <button type="button" class="text-left px-3 py-1.5 rounded-sm text-on-surface-dim hover:bg-surface-raised font-label text-label uppercase">ACID 303</button>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center gap-2 px-2 py-0.5 font-label text-label uppercase text-synth"><span class="w-2 h-2 rounded-full bg-synth"></span><span>SYNTH</span></div>
+              <button type="button" class="text-left px-3 py-1.5 rounded-sm text-on-surface-dim hover:bg-surface-raised font-label text-label uppercase">HOOVER</button>
+              <button type="button" class="text-left px-3 py-1.5 rounded-sm text-on-surface-dim hover:bg-surface-raised font-label text-label uppercase">RAVE LEAD</button>
+            </div>
+          </div>
+
+          <button type="button" class="mt-2 w-full min-h-[48px] rounded-sm bg-surface-raised border border-outline text-on-surface font-label text-label uppercase tracking-wider flex items-center justify-center gap-2 hover:border-primary">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
+            <span>NEW PAD</span>
+          </button>
+        </aside>
+
+        <!-- CENTER PANEL: VISUAL MODE (DRUM SEQ) -->
+        <section class="bg-surface border border-outline rounded-md p-3 flex flex-col gap-2.5 min-w-0">
+
+          <!-- Top Switch [VISUAL | CODE] + Pad-Type Chips -->
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <div class="inline-flex p-0.5 rounded-sm bg-background border border-outline">
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-surface-raised text-primary font-label text-label uppercase">VISUAL</button>
+              <a href="../code/Code.html" class="px-3 py-1.5 rounded-sm text-on-surface-dim hover:text-on-surface font-label text-label uppercase">CODE</a>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="px-2.5 py-1.5 rounded-sm bg-drums/15 border border-drums text-drums font-label text-[12px] uppercase whitespace-nowrap">DRUM SEQ</button>
+              <a href="../code-visual-bass/CodeVisualBass.html" class="px-2.5 py-1.5 rounded-sm bg-surface-raised border border-outline text-on-surface-dim font-label text-[12px] uppercase whitespace-nowrap">BASS / LEAD</a>
+              <button type="button" class="px-2.5 py-1.5 rounded-sm bg-surface-raised border border-outline text-on-surface-dim font-label text-[12px] uppercase whitespace-nowrap">CHORDS</button>
+              <button type="button" class="px-2.5 py-1.5 rounded-sm bg-surface-raised border border-outline text-on-surface-dim font-label text-[12px] uppercase whitespace-nowrap">SAMPLER</button>
+            </div>
+          </div>
+
+          <!-- 5-LANE x 16-STEP DRUM SEQUENCER -->
+          <div class="flex-1 bg-background border border-outline rounded-sm p-2.5 flex flex-col justify-between gap-2 relative min-h-0">
+            <!-- Playhead -->
+            <div class="absolute top-0 bottom-0 left-[38%] w-0.5 bg-ai z-10 pointer-events-none"></div>
+
+            <!-- Lane 1: KICK (with expanded PROB dots) -->
+            <div class="flex flex-col gap-1">
+              <div class="grid grid-cols-[136px_repeat(4,minmax(0,1fr))] gap-2 items-center h-12">
+                <div class="flex items-center justify-between gap-1 bg-surface-raised border border-outline rounded-sm px-2 h-full">
+                  <div class="min-w-0">
+                    <div class="font-label text-[12px] uppercase text-drums leading-tight">KICK</div>
+                    <div class="font-code text-[12px] text-on-surface-dim truncate">TR909/bd</div>
+                  </div>
+                  <button type="button" class="w-6 h-6 rounded-sm bg-background border border-outline font-label text-[12px] text-on-surface-dim shrink-0">M</button>
+                </div>
+                <!-- Beat 1..4 -->
+                <div class="grid grid-cols-4 gap-1 h-full">
+                  <button type="button" class="rounded-sm bg-drums glow-drums border border-drums"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                </div>
+                <div class="grid grid-cols-4 gap-1 h-full">
+                  <button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                </div>
+                <div class="grid grid-cols-4 gap-1 h-full">
+                  <button type="button" class="rounded-sm bg-drums glow-drums border border-drums"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                </div>
+                <div class="grid grid-cols-4 gap-1 h-full">
+                  <button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                  <button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+                  <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+                </div>
+              </div>
+              <!-- PROB Row -->
+              <div class="grid grid-cols-[136px_repeat(4,minmax(0,1fr))] gap-2 items-center h-3">
+                <span class="font-label text-[12px] text-on-surface-dim text-right pr-1">PROB</span>
+                <div class="grid grid-cols-4 gap-1 justify-items-center"><span class="w-2 h-2 rounded-full bg-drums"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span></div>
+                <div class="grid grid-cols-4 gap-1 justify-items-center"><span class="w-2 h-2 rounded-full bg-drums"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span></div>
+                <div class="grid grid-cols-4 gap-1 justify-items-center"><span class="w-2 h-2 rounded-full bg-drums"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span></div>
+                <div class="grid grid-cols-4 gap-1 justify-items-center"><span class="w-2 h-2 rounded-full bg-drums"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span><span class="w-2 h-2 rounded-full bg-warning"></span><span class="w-1.5 h-1.5 rounded-full bg-outline"></span></div>
+              </div>
+            </div>
+
+            <!-- Lane 2: CLAP -->
+            <div class="grid grid-cols-[136px_repeat(4,minmax(0,1fr))] gap-2 items-center h-12">
+              <div class="flex items-center justify-between gap-1 bg-surface-raised border border-outline rounded-sm px-2 h-full">
+                <div class="min-w-0">
+                  <div class="font-label text-[12px] uppercase text-drums leading-tight">CLAP</div>
+                  <div class="font-code text-[12px] text-on-surface-dim truncate">TR909/cp</div>
+                </div>
+                <button type="button" class="w-6 h-6 rounded-sm bg-background border border-outline font-label text-[12px] text-on-surface-dim shrink-0">M</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-drums glow-drums border border-drums"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-drums glow-drums border border-drums"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+              </div>
+            </div>
+
+            <!-- Lane 3: CL HAT -->
+            <div class="grid grid-cols-[136px_repeat(4,minmax(0,1fr))] gap-2 items-center h-12">
+              <div class="flex items-center justify-between gap-1 bg-surface-raised border border-outline rounded-sm px-2 h-full">
+                <div class="min-w-0">
+                  <div class="font-label text-[12px] uppercase text-drums leading-tight">CL HAT</div>
+                  <div class="font-code text-[12px] text-on-surface-dim truncate">TR909/hh</div>
+                </div>
+                <button type="button" class="w-6 h-6 rounded-sm bg-background border border-outline font-label text-[12px] text-on-surface-dim shrink-0">M</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-drums glow-drums border border-drums"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-drums glow-drums border border-drums"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-drums glow-drums border border-drums"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-drums glow-drums border border-drums"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+              </div>
+            </div>
+
+            <!-- Lane 4: OP HAT -->
+            <div class="grid grid-cols-[136px_repeat(4,minmax(0,1fr))] gap-2 items-center h-12">
+              <div class="flex items-center justify-between gap-1 bg-surface-raised border border-outline rounded-sm px-2 h-full">
+                <div class="min-w-0">
+                  <div class="font-label text-[12px] uppercase text-drums leading-tight">OP HAT</div>
+                  <div class="font-code text-[12px] text-on-surface-dim truncate">TR909/oh</div>
+                </div>
+                <button type="button" class="w-6 h-6 rounded-sm bg-background border border-outline font-label text-[12px] text-on-surface-dim shrink-0">M</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+              </div>
+            </div>
+
+            <!-- Lane 5: PERC -->
+            <div class="grid grid-cols-[136px_repeat(4,minmax(0,1fr))] gap-2 items-center h-12">
+              <div class="flex items-center justify-between gap-1 bg-surface-raised border border-outline rounded-sm px-2 h-full">
+                <div class="min-w-0">
+                  <div class="font-label text-[12px] uppercase text-drums leading-tight">PERC</div>
+                  <div class="font-code text-[12px] text-on-surface-dim truncate">TR909/rim</div>
+                </div>
+                <button type="button" class="w-6 h-6 rounded-sm bg-background border border-outline font-label text-[12px] text-on-surface-dim shrink-0">M</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-drums/75 border border-drums"></button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 h-full">
+                <button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button><button type="button" class="rounded-sm bg-surface-raised border border-outline"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 8 DRUM PADS ROW (Tap to audition & step-record) -->
+          <div class="h-20 shrink-0 bg-surface-raised border border-outline rounded-sm p-2 flex items-center gap-2">
+            <div class="flex-1 h-full grid grid-cols-8 gap-1.5">
+              <button type="button" class="h-full rounded-sm bg-drums/90 border border-drums glow-drums text-background font-label text-[12px] font-bold uppercase">KICK</button>
+              <button type="button" class="h-full rounded-sm bg-surface border border-drums/40 text-on-surface font-label text-[12px] uppercase">CLAP</button>
+              <button type="button" class="h-full rounded-sm bg-surface border border-drums/40 text-on-surface font-label text-[12px] uppercase">CL HAT</button>
+              <button type="button" class="h-full rounded-sm bg-surface border border-drums/40 text-on-surface font-label text-[12px] uppercase">OP HAT</button>
+              <button type="button" class="h-full rounded-sm bg-surface border border-drums/40 text-on-surface font-label text-[12px] uppercase">RIM</button>
+              <button type="button" class="h-full rounded-sm bg-surface border border-drums/40 text-on-surface font-label text-[12px] uppercase">TOM</button>
+              <button type="button" class="h-full rounded-sm bg-surface border border-drums/40 text-on-surface font-label text-[12px] uppercase">CRASH</button>
+              <button type="button" class="h-full rounded-sm bg-surface border border-drums/40 text-on-surface font-label text-[12px] uppercase">PERC</button>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0 w-16">
+              <button type="button" class="h-8 rounded-sm bg-danger text-ai glow-danger font-label text-[12px] font-bold uppercase flex items-center justify-center gap-1"><span class="w-2 h-2 rounded-full bg-ai"></span>REC</button>
+              <div class="grid grid-cols-2 gap-0.5 bg-background p-0.5 rounded-sm border border-outline">
+                <button type="button" class="py-0.5 rounded-sm bg-surface-raised text-primary font-label text-[12px]">STP</button>
+                <button type="button" class="py-0.5 rounded-sm text-on-surface-dim font-label text-[12px]">LIV</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- READ-ONLY CODE PREVIEW STRIP (3 mono lines + EDIT AS CODE) -->
+          <div class="bg-surface-raised border border-outline rounded-sm px-3 py-2 flex items-center justify-between gap-3 shrink-0">
+            <pre class="font-code text-[13px] text-on-surface-dim leading-5 overflow-hidden">stack(s(&#34;bd*4&#34;).gain(&#34;1 0.8 1 0.8&#34;), s(&#34;~ cp ~ cp&#34;),
+  s(&#34;hh*16&#34;).gain(&#34;0.7 0.7 1 0.7&#34;), s(&#34;~ ~ oh ~&#34;))
+  .bank(&#34;RolandTR909&#34;).swing(0.54)</pre>
+            <a href="../code/Code.html" class="px-3 h-10 rounded-sm bg-surface border border-outline text-on-surface font-label text-[12px] uppercase whitespace-nowrap flex items-center hover:border-primary">EDIT AS CODE</a>
+          </div>
+        </section>
+
+        <!-- RIGHT PANEL (270pt): GROOVE KNOBS + PRESET CHIPS + PAD PROPERTIES -->
+        <aside class="bg-surface border border-outline rounded-md p-3.5 flex flex-col justify-between gap-3 min-h-0">
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-outline pb-2">
+              <span class="font-label text-label uppercase tracking-wider text-on-surface">GROOVE &amp; KIT</span>
+              <span class="font-label text-[12px] uppercase text-drums">KICK 4X4</span>
+            </div>
+
+            <!-- SWING + DENSITY Knobs -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-surface-raised border border-outline rounded-sm p-3 flex flex-col items-center gap-1">
+                <svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="none" stroke="#2A2E3D" stroke-width="5" stroke-dasharray="113 151" transform="rotate(135 32 32)" stroke-linecap="round"></circle><circle cx="32" cy="32" r="24" fill="none" stroke="#FF2E9A" stroke-width="5" stroke-dasharray="62 151" transform="rotate(135 32 32)" stroke-linecap="round"></circle><circle cx="32" cy="32" r="13" fill="#12141C"></circle><line x1="32" y1="32" x2="36" y2="19" stroke="#FF2E9A" stroke-width="2.5"></line></svg>
+                <span class="font-label text-[12px] uppercase text-on-surface-dim">SWING</span>
+                <span class="font-code text-[13px] text-drums tabular-nums">54%</span>
+              </div>
+              <div class="bg-surface-raised border border-outline rounded-sm p-3 flex flex-col items-center gap-1">
+                <svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="none" stroke="#2A2E3D" stroke-width="5" stroke-dasharray="113 151" transform="rotate(135 32 32)" stroke-linecap="round"></circle><circle cx="32" cy="32" r="24" fill="none" stroke="#FF2E9A" stroke-width="5" stroke-dasharray="82 151" transform="rotate(135 32 32)" stroke-linecap="round"></circle><circle cx="32" cy="32" r="13" fill="#12141C"></circle><line x1="32" y1="32" x2="43" y2="23" stroke="#FF2E9A" stroke-width="2.5"></line></svg>
+                <span class="font-label text-[12px] uppercase text-on-surface-dim">DENSITY</span>
+                <span class="font-code text-[13px] text-on-surface tabular-nums">72%</span>
+              </div>
+            </div>
+
+            <!-- Preset Chips -->
+            <div class="flex flex-col gap-2">
+              <span class="font-label text-[12px] uppercase text-on-surface-dim">DRUM PRESETS</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" class="h-12 rounded-sm bg-drums/15 border border-drums text-drums font-label text-label uppercase">4X4</button>
+                <button type="button" class="h-12 rounded-sm bg-surface-raised border border-outline text-on-surface-dim font-label text-label uppercase">OFFBEAT HATS</button>
+                <button type="button" class="h-12 rounded-sm bg-surface-raised border border-outline text-on-surface-dim font-label text-label uppercase">PSY KICK</button>
+                <button type="button" class="h-12 rounded-sm bg-surface-raised border border-outline text-on-surface-dim font-label text-label uppercase">BREAK</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Collapsible PAD PROPERTIES -->
+          <button type="button" class="w-full px-3 py-3 rounded-sm bg-surface-raised border border-outline flex items-center justify-between text-on-surface-dim hover:text-on-surface">
+            <span class="font-label text-[12px] uppercase tracking-wider">PAD PROPERTIES</span>
+            <span class="material-symbols-outlined text-lg">expand_more</span>
+          </button>
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
