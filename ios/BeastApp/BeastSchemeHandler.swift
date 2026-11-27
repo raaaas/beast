@@ -16,7 +16,7 @@ final class BeastSchemeHandler: NSObject, WKURLSchemeHandler {
             return
         }
         guard let relative = relativePath(from: url), !relative.contains("..") else {
-            fail(urlSchemeTask, .fileReadInvalidFileName)
+            fail(urlSchemeTask, .unsupportedURL)
             return
         }
 
@@ -31,7 +31,7 @@ final class BeastSchemeHandler: NSObject, WKURLSchemeHandler {
         }
         let resolved = fileURL.resolvingSymlinksInPath()
         guard isInside(resolved, root: rootURL), fileManager.fileExists(atPath: resolved.path) else {
-            fail(urlSchemeTask, .fileNoSuchFile)
+            fail(urlSchemeTask, .badServerResponse)
             return
         }
 
@@ -48,7 +48,7 @@ final class BeastSchemeHandler: NSObject, WKURLSchemeHandler {
             urlSchemeTask.didReceive(data)
             urlSchemeTask.didFinish()
         } catch {
-            fail(urlSchemeTask, .fileReadUnknown)
+            fail(urlSchemeTask, .badServerResponse)
         }
     }
 
