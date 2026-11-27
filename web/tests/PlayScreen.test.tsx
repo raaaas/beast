@@ -148,6 +148,7 @@ describe("PlayScreen (quantized pad UI)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pause transport" }));
     await waitFor(() => expect(engine.paused).toBe(true));
     expect(screen.getByRole("status").textContent).toContain("PAUSED");
+    expect((screen.getByRole("button", { name: "Stop transport" }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Resume transport" }));

@@ -174,7 +174,6 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     save: library.autosave,
     flush: library.flushAutosave,
   });
-
   const getNow = useCallback(
     () => nowCycleOf(engine, clockRef.current),
     [engine],
@@ -231,11 +230,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     getNow,
     flash,
   });
-
-  const markReady = useCallback(
-    () => setStatus((current) => (current === "idle" ? "ready" : current)),
-    [],
-  );
+  const markReady = useCallback(() => setStatus((s) => (s === "idle" ? "ready" : s)), []);
   useEngineClock({
     engine,
     clockRef,
@@ -245,14 +240,12 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     setLatency: setLatencyMs,
     updateSelection,
   });
-
   useEffect(
     () => () => {
       if (messageTimer.current) clearTimeout(messageTimer.current);
     },
     [],
   );
-
   const { updatePad, setReduceMotion, audition, runPad } = useStudioPadActions({
     engine,
     ensureAudio,
