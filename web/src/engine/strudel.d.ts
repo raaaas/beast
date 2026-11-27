@@ -83,4 +83,11 @@ declare module "@strudel/web" {
   };
   export function hush(): void;
   export function samples(map: Record<string, string[]> | string, baseUrl?: string): Promise<void>;
+  export function superdough(
+    value: Record<string, unknown>,
+    t: number,
+    hapDuration: number,
+    cps?: number,
+    cycle?: number,
+  ): Promise<void>;
 }

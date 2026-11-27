@@ -6,9 +6,11 @@ import {
   initAudio,
   initStrudel,
   samples,
+  superdough,
   type WebRepl,
 } from "@strudel/web";
-import type { Quantize } from "../state/types";
+import type { MonoModel, Quantize } from "../state/types";
+import { degreeToMidi, midiToFreq } from "./visual/scale";
 import { nextQuantizeCycle, onsetLatencyMs } from "./quantize";
 import { validateCode, type Ev, type ValidateResult } from "./validator";
 
@@ -49,6 +51,8 @@ export interface PlayEngine extends Engine {
   fadeOut(seconds: number): Promise<void>;
   /** Restore the master output after a panic fade. */
   restoreMaster(): void;
+  /** One-off keyboard preview; never touches the scheduler/pattern. */
+  audition(model: MonoModel, degree: number, midi?: number): Promise<void>;
   dispose(): void;
 }
 
@@ -198,6 +202,28 @@ export class StrudelEngine implements PlayEngine {
     const context = getAudioContext();
     gain.gain.cancelScheduledValues(context.currentTime);
     gain.gain.setValueAtTime(1, context.currentTime);
+  }
+
+  async audition(model: MonoModel, degree: number, midi?: number): Promise<void> {
+    await this.init();
+    const noteMidi = midi ?? degreeToMidi(model, degree);
+    const synth = model.synth;
+    const duration = Math.max(0.12, synth.decay + 0.12);
+    const value: Record<string, unknown> = {
+      s: synth.wave,
+      freq: midiToFreq(noteMidi, model.a4, model.detuneCents),
+      attack: 0.005,
+      decay: Math.max(0.03, synth.decay),
+      sustain: 0,
+      release: 0.03,
+      cutoff: synth.cutoff,
+      resonance: synth.resonance,
+      lpenv: synth.envMod,
+      distort: synth.distort,
+      gain: synth.gain,
+    };
+    const context = getAudioContext();
+    await superdough(value, context.currentTime + 0.02, duration, this.bpm / 240);
   }
 
   dispose(): void {

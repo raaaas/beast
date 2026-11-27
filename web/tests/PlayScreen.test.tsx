@@ -48,6 +48,7 @@ class FakeEngine implements PlayEngine {
     this.faded = true;
   }
   restoreMaster(): void {}
+  async audition(): Promise<void> {}
   dispose(): void {}
 
   emit(cycle: number, pos: number): void {

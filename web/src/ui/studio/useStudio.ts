@@ -2,18 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { composeProgram } from "../../engine/composer";
 import type { LatencySample, PlayEngine } from "../../engine/engine";
 import { createDemoProject } from "../../state/demoProject";
-import {
-  updateBpm,
-  updateChannel as updateChannelAction,
-  updateMaster as updateMasterAction,
-  updatePad as updatePadAction,
-} from "../../state/projectActions";
+import { updatePad as updatePadAction } from "../../state/projectActions";
 import type { ProjectStore, StoredProject } from "../../state/projectStore";
-import type { Channel, Master, Pad, Project, Quantize } from "../../state/types";
+import type { Channel, Master, MonoModel, Pad, Project, Quantize, VisualModel } from "../../state/types";
 import { emptySelection, settleSelection, tapPad as tapPadAction, type PlaySelection } from "../play/selection";
 import type { EngineStatus } from "../play/TransportBar";
+import { useMixerActions } from "./useMixerActions";
 import { usePanic } from "./usePanic";
 import { usePerformance } from "./usePerformance";
+import { useVisualActions } from "./useVisualActions";
 import { useProjectLibrary } from "./useProjectLibrary";
 
 export interface Studio {
@@ -37,6 +34,15 @@ export interface Studio {
   setBpm(bpm: number): void;
   updatePad(padId: string, patch: Partial<Pad>): void;
   runPad(pad: Pad, code: string, at: Quantize): void;
+  applyVisual(
+    pad: Pad,
+    model: VisualModel,
+    code: string,
+    hash: string,
+    at: Quantize,
+    startedAt: number,
+  ): Promise<number>;
+  audition(model: MonoModel, degree: number, midi?: number): void;
 
   refreshSaved(): Promise<void>;
   saveProject(name: string): Promise<void>;
@@ -161,6 +167,25 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     setSelection: updateSelection,
     setStatus,
   });
+  const { updateChannel, updateMaster, setBpm } = useMixerActions({
+    engine,
+    ensureAudio,
+    applyProgram,
+    getProject,
+    getSelection: () => selectionRef.current,
+    setProject: updateProjectState,
+  });
+  const { applyVisual } = useVisualActions({
+    engine,
+    ensureAudio,
+    applyProgram,
+    getProject,
+    getSelection: () => selectionRef.current,
+    setProject: updateProjectState,
+    setSelection: updateSelection,
+    getNow,
+    flash,
+  });
 
   useEffect(() => {
     if (!engine) return;
@@ -189,36 +214,6 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     [],
   );
 
-  const updateChannel = useCallback(
-    (col: number, patch: Partial<Channel>, at: Quantize) => {
-      void ensureAudio();
-      const next = updateChannelAction(projectRef.current, col, patch);
-      updateProjectState(next);
-      applyProgram(next, selectionRef.current, at);
-    },
-    [applyProgram, ensureAudio, updateProjectState],
-  );
-
-  const updateMaster = useCallback(
-    (patch: Partial<Master>, at: Quantize) => {
-      void ensureAudio();
-      const next = updateMasterAction(projectRef.current, patch);
-      updateProjectState(next);
-      applyProgram(next, selectionRef.current, at);
-    },
-    [applyProgram, ensureAudio, updateProjectState],
-  );
-
-  const setBpm = useCallback(
-    (bpm: number) => {
-      void ensureAudio();
-      const next = updateBpm(projectRef.current, bpm);
-      updateProjectState(next);
-      engine?.setBpm(next.master.bpm);
-    },
-    [engine, ensureAudio, updateProjectState],
-  );
-
   const updatePad = useCallback(
     (padId: string, patch: Partial<Pad>) => {
       const pad = projectRef.current.pads.find((candidate) => candidate.id === padId);
@@ -230,6 +225,17 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
       updateProjectState(updatePadAction(projectRef.current, padId, patch));
     },
     [flash, updateProjectState],
+  );
+
+  const audition = useCallback(
+    (model: MonoModel, degree: number, midi?: number) => {
+      void ensureAudio();
+      void engine?.audition(model, degree, midi).catch((error: unknown) => {
+        console.error("[BEAST] audition failed", error);
+        flash("AUDITION FAILED — SEE CONSOLE");
+      });
+    },
+    [engine, ensureAudio, flash],
   );
 
   const runPad = useCallback(
@@ -281,6 +287,8 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     setBpm,
     updatePad,
     runPad,
+    applyVisual,
+    audition,
     refreshSaved: library.refreshSaved,
     saveProject: library.saveProject,
     loadProject: library.loadProject,

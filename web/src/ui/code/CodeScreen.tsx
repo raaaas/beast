@@ -1,8 +1,7 @@
 import { useState } from "preact/hooks";
 import type { Studio } from "../studio/useStudio";
-import { PadEditor } from "./PadEditor";
-import { PadProperties } from "./PadProperties";
 import { PadSelector } from "./PadSelector";
+import { PadWorkspace } from "./PadWorkspace";
 
 export function CodeScreen({ studio }: { studio: Studio }) {
   const pads = studio.project.pads;
@@ -20,15 +19,14 @@ export function CodeScreen({ studio }: { studio: Studio }) {
   }
 
   return (
-    <main class="flex min-h-0 flex-1 gap-4 p-4">
+    <main class="flex min-h-0 min-w-0 flex-1 gap-4 p-4">
       <PadSelector
         pads={pads}
         selectedId={pad.id}
         playingIds={studio.selection.target}
         onSelect={setSelectedId}
       />
-      <PadEditor key={pad.id} pad={pad} studio={studio} />
-      <PadProperties pad={pad} onPatch={(patch) => studio.updatePad(pad.id, patch)} />
+      <PadWorkspace key={pad.id} pad={pad} studio={studio} />
     </main>
   );
 }

@@ -48,6 +48,7 @@ export function PadSelector({
                     key={pad.id}
                     type="button"
                     aria-current={selected ? "true" : undefined}
+                    aria-label={pad.label}
                     class={`flex min-h-[36px] items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left font-label text-[12px] uppercase tracking-wide ${
                       selected
                         ? "border border-primary bg-surface-raised text-primary"
