@@ -1,0 +1,213 @@
+name: iOS unsigned build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - "web/**"
+      - "ios/**"
+      - ".github/workflows/ios-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-unsigned-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build unsigned Beast IPA
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Show available Xcodes and toolchains
+        shell: bash
+        run: |
+          echo "## Installed Xcodes"
+          ls -1 /Applications 2>/dev/null | grep -E '^Xcode' || true
+          echo
+          echo "Current xcode-select:"
+          xcode-select -p || true
+          echo
+          echo "Current xcodebuild:"
+          xcodebuild -version || true
+          echo
+          echo "Current swift:"
+          swift --version || true
+
+      - name: Select newest installed stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Preflight Swift version (must be >= 6.2)
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee ios/preflight.log) 2>&1
+          echo "Selected Xcode:"
+          xcodebuild -version
+          xcode-select -p
+          echo
+          echo "Selected Swift:"
+          swift --version
+          echo
+          SWIFT_VERSION="$(swift --version 2>&1 | sed -n 's/.*Swift version \([0-9][0-9.]*\).*/\1/p' | head -1)"
+          if [ -z "$SWIFT_VERSION" ]; then
+            echo "::error::Could not parse 'swift --version'. The chosen Xcode cannot build this project."
+            swift --version || true
+            ls -1 /Applications | grep -E '^Xcode' || true
+            exit 1
+          fi
+          python3 - "$SWIFT_VERSION" <<'PY'
+          import sys
+          version = tuple(int(part) for part in sys.argv[1].split(".") if part.isdigit())
+          print(f"Parsed Swift version: {sys.argv[1]}")
+          if version < (6, 2):
+              print("::error::Swift " + sys.argv[1] + " is too old. mlx-swift-lm 3.33.0 requires Swift 6.2/6.3; pick a newer Xcode or a newer runner image.")
+              raise SystemExit(1)
+          if version < (6, 3):
+              print("::warning::Swift " + sys.argv[1] + " is below 6.3. mlx-swift 0.33.0 declares swift-tools-version 6.3; the SPM build may fail. Prefer Xcode 26.2+ with Swift 6.3.")
+          PY
+          echo "SDK: $(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || echo unknown)"
+          echo "XCODE_VERSION=$(xcodebuild -version | head -1 | awk '{print $2}')" >> "$GITHUB_ENV"
+          echo "SWIFT_VERSION=$SWIFT_VERSION" >> "$GITHUB_ENV"
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build web bundle
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Copy web bundle into the app resources
+        run: bash ios/scripts/fetch-web-build.sh
+
+      - name: Install XcodeGen
+        shell: bash
+        run: |
+          brew list --versions xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: ios
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodegen generate 2>&1 | tee xcodegen.log
+          test -d Beast.xcodeproj
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/build/SourcePackages
+            ~/Library/Caches/org.swift.swiftpm
+          key: spm-${{ runner.os }}-${{ env.XCODE_VERSION }}-${{ hashFiles('ios/project.yml') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
+
+      - name: Build unsigned Release app
+        working-directory: ios
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Beast.xcodeproj \
+            -scheme BeastApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            2>&1 | tee xcodebuild.log
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/BeastApp.app"
+          test -d "$APP"
+          rm -rf Payload Beast-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          # ditto is the macOS-native way to produce a ZIP with the app bundle intact.
+          ditto -c -k --sequesterRsrc --keepParent Payload Beast-unsigned.ipa
+          test -f Beast-unsigned.ipa
+          echo "## IPA"
+          ls -lh Beast-unsigned.ipa
+          unzip -l Beast-unsigned.ipa | sed -n '1,30p'
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: beast-unsigned-ipa
+          path: ios/Beast-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: beast-build-logs
+          path: |
+            ios/xcodebuild.log
+            ios/xcodegen.log
+            ios/preflight.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Put build tail in the step summary
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## iOS build failed"
+            echo ""
+            echo "Artifact: \`beast-build-logs\` (xcodebuild.log / xcodegen.log / preflight.log)"
+            echo ""
+            echo '```'
+            if [ -s ios/xcodebuild.log ]; then
+              tail -150 ios/xcodebuild.log
+            elif [ -s ios/xcodegen.log ]; then
+              tail -150 ios/xcodegen.log
+            elif [ -s ios/preflight.log ]; then
+              tail -150 ios/preflight.log
+            else
+              echo "No xcodegen/xcodebuild log was produced. Check the failing step output above."
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Put success details in the step summary
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo "## Unsigned Beast IPA ready"
+            echo ""
+            echo "- Xcode: \`$(xcodebuild -version | tr '\n' ' ')\`"
+            echo "- Swift: \`$(swift --version | head -1)\`"
+            echo "- IPA: \`ios/Beast-unsigned.ipa\`"
+            echo "- Download artifact: \`beast-unsigned-ipa\`"
+            echo ""
+            echo "This IPA is unsigned. Sideloadly/AltStore must re-sign it with the owner's Apple ID."
+          } >> "$GITHUB_STEP_SUMMARY"

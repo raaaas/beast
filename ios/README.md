@@ -47,6 +47,61 @@ Do not add `web/dist` to git; `scripts/fetch-web-build.sh` copies it into a
 gitignored resource folder. The app loads `beast://app/index.html` through
 `BeastSchemeHandler`; it never uses `file://`.
 
+## Build with GitHub Actions (no Mac)
+
+The repository includes `.github/workflows/ios-build.yml`. It runs on
+`macos-latest`, selects the newest installed stable Xcode, checks that Swift is
+at least 6.2 (warns below 6.3 because `mlx-swift` 0.33.0 declares 6.3), builds
+Release for `iphoneos` with code signing disabled, and uploads an unsigned IPA.
+
+1. Push this branch and open **Actions → iOS unsigned build → Run workflow**.
+   The workflow also runs on pushes to `main`/`master` touching `web/**` or
+   `ios/**`.
+2. Wait for the job. Download artifact **`beast-unsigned-ipa`**. The IPA is
+   `Beast-unsigned.ipa` inside the artifact ZIP. If it fails, download
+   **`beast-build-logs`** and read the step summary tail; it names the failing
+   Xcode/Swift/package step.
+3. Sideload with a **free Apple ID** (the app is unsigned; the tool re-signs
+   it, and free provisioning expires after **7 days**):
+   - **Windows + Sideloadly:** install iTunes and **Apple Devices** from
+     apple.com first (the Microsoft Store-only install often lacks the Apple
+     Mobile Device Support driver Sideloadly needs). Connect/trust the iPad,
+     drag `Beast-unsigned.ipa` into Sideloadly, enter the Apple ID, start.
+   - **iOS + AltStore/esign:** install AltServer on a computer on the same
+     network, install AltStore on the iPad, sign in, open **My Apps** and use
+     the **+** button to install the IPA. eSign works with a signing
+     certificate/profile if you have one.
+4. On first launch, connect to Wi-Fi and select **NATIVE** to download the
+   cached model. After that, Airplane Mode works.
+
+### Sideload entitlement caveat
+
+The app source includes `BeastApp.entitlements` with
+`com.apple.developer.kernel.increased-memory-limit`. The unsigned CI build does
+not embed a provisioning profile; the sideload tool re-signs it. A free Apple ID
+profile may **not** grant the increased-memory entitlement, and some re-sign
+tools drop entitlements. If the model load OOMs after sideload:
+
+1. Inspect the installed app's entitlements if your tool exposes them (on a Mac:
+   `codesign -d --entitlements :- Payload/BeastApp.app` before installing).
+2. If the tool has an entitlements/advanced option, point it at
+   `BeastApp.entitlements`; if it cannot, use the smaller
+   `mlx-community/LFM2.5-1.2B-Instruct-4bit` fallback in the AI model field.
+3. A paid developer profile that includes the entitlement is the reliable fix.
+
+This entitlement behavior is **UNVERIFIED** until the owner sideloads and tests
+the model. Do not confuse Info.plist keys with code-signing entitlements; the
+capability is granted by the profile at re-sign time.
+
+### Expected Actions evidence
+
+A good run shows the selected Xcode and a line like
+`Parsed Swift version: 6.3.x` (or a warning if 6.2), then
+`** BUILD SUCCEEDED **`, an IPA size, and the artifact name. Paste the run URL,
+Xcode/Swift versions, xcodebuild tail, IPA size and sideload result back into
+the report. **The workflow is not executed in the Linux agent environment**;
+the first real evidence is this owner run.
+
 ## First launch / model
 
 The web AI panel gains a **NATIVE** provider only when the WKWebView bridge is

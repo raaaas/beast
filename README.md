@@ -37,5 +37,6 @@ npm run build      # production build
 | M7 | data factory + LoRA scripts — done |
 | M8 | autosave/panic/accessibility/offline hardening — done |
 | M3 + M6 | iOS shell + MLX runner — **source delivered; owner build required** (`ios/README.md`) |
+| iOS CI | `.github/workflows/ios-build.yml` — unsigned IPA for sideloading; **workflow unrun here, owner Actions run required** |
 
 See `REPORTS/` for evidence per milestone.
