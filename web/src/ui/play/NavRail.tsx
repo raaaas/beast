@@ -1,6 +1,6 @@
 import { Icon, type IconName } from "../play/icons";
 
-export type ScreenTab = "play" | "code" | "mixer" | "ai" | "set";
+export type ScreenTab = "play" | "code" | "library" | "mixer" | "ai" | "set";
 
 interface NavItem {
   label: string;
@@ -12,7 +12,7 @@ interface NavItem {
 const ITEMS: NavItem[] = [
   { label: "PLAY", icon: "grid", tab: "play" },
   { label: "CODE", icon: "code", tab: "code" },
-  { label: "LIBRARY", icon: "library", tag: "M5" },
+  { label: "LIBRARY", icon: "library", tab: "library" },
   { label: "MIXER", icon: "mixer", tab: "mixer" },
   { label: "AI", icon: "sparkle", tab: "ai" },
   { label: "SET", icon: "settings", tab: "set" },

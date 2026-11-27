@@ -1,0 +1,19 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# Python / MCP runtime
+mcp/.venv/
+mcp/.data/
+mcp/data/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.beastpack.zip
+*.wav
+*.mp3
+*.m4a
+
+# Local BEAST server data (BEAST_DATA_DIR)
+BEAST_DATA_DIR/

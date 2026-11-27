@@ -5,7 +5,7 @@ import {
   updateChannel as updateChannelAction,
   updateMaster as updateMasterAction,
 } from "../../state/projectActions";
-import type { Channel, Master, Project, Quantize } from "../../state/types";
+import type { Channel, Master, Pad, Project, Quantize } from "../../state/types";
 import type { PlaySelection } from "../play/selection";
 
 export function useMixerActions({
@@ -53,5 +53,15 @@ export function useMixerActions({
     [engine, ensureAudio, getProject, setProject],
   );
 
-  return { updateChannel, updateMaster, setBpm };
+  const importPads = useCallback(
+    (incoming: Pad[]) => {
+      const project = getProject();
+      const bySlot = new Map(project.pads.map((pad) => [`${pad.col}:${pad.row}`, pad]));
+      for (const pad of incoming) bySlot.set(`${pad.col}:${pad.row}`, pad);
+      setProject({ ...project, pads: [...bySlot.values()] });
+    },
+    [getProject, setProject],
+  );
+
+  return { updateChannel, updateMaster, setBpm, importPads };
 }

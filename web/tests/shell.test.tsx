@@ -6,18 +6,22 @@ import { App } from "../src/ui/App";
 afterEach(cleanup);
 
 describe("Studio shell navigation", () => {
-  it("switches real screens and leaves LIBRARY as a disabled placeholder", () => {
+  it("switches all live screens and keeps AI reachable", () => {
     render(<App store={new MemoryProjectStore()} />);
     const nav = screen.getByRole("navigation");
 
-    const library = within(nav).getByRole("button", { name: /LIBRARY/ }) as HTMLButtonElement;
+    const library = within(nav).getByRole("button", { name: "LIBRARY" }) as HTMLButtonElement;
     const ai = within(nav).getByRole("button", { name: "AI" }) as HTMLButtonElement;
-    expect(library.disabled).toBe(true);
+    expect(library.disabled).toBe(false);
     expect(ai.disabled).toBe(false);
-    expect(screen.getByText("M5")).toBeTruthy();
+    expect(screen.queryByText("M5")).toBeNull();
 
     fireEvent.click(within(nav).getByRole("button", { name: "CODE" }));
     expect(screen.getByRole("textbox", { name: /Code for/ })).toBeTruthy();
+
+    fireEvent.click(within(nav).getByRole("button", { name: "LIBRARY" }));
+    expect(screen.getByRole("heading", { name: "LIBRARY" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "IMPORT PACK" })).toBeTruthy();
 
     fireEvent.click(within(nav).getByRole("button", { name: "MIXER" }));
     expect(screen.getByText("CHANNEL STRIPS")).toBeTruthy();

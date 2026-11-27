@@ -32,6 +32,7 @@ export interface Studio {
   updateChannel(col: number, patch: Partial<Channel>, at: Quantize): void;
   updateMaster(patch: Partial<Master>, at: Quantize): void;
   setBpm(bpm: number): void;
+  importPads(pads: Pad[]): void;
   updatePad(padId: string, patch: Partial<Pad>): void;
   runPad(pad: Pad, code: string, at: Quantize, silent?: boolean): void;
   applyVisual(
@@ -167,7 +168,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     setSelection: updateSelection,
     setStatus,
   });
-  const { updateChannel, updateMaster, setBpm } = useMixerActions({
+  const { updateChannel, updateMaster, setBpm, importPads } = useMixerActions({
     engine,
     ensureAudio,
     applyProgram,
@@ -266,7 +267,6 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     },
     [applyProgram, engine, ensureAudio, flash, updateProjectState, updateSelection],
   );
-
   return {
     engine,
     project,
@@ -285,6 +285,7 @@ export function useStudio(engine: PlayEngine | null, storeArg?: ProjectStore): S
     updateChannel,
     updateMaster,
     setBpm,
+    importPads,
     updatePad,
     runPad,
     applyVisual,

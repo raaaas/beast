@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { AiScreen } from "../ai/AiScreen";
 import { CodeScreen } from "../code/CodeScreen";
+import { LibraryScreen } from "../library/LibraryScreen";
 import { MixerScreen } from "../mixer/MixerScreen";
 import { NavRail, type ScreenTab } from "../play/NavRail";
 import { PlayView } from "../play/PlayView";
@@ -36,6 +37,7 @@ export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; i
           >
             {tab === "play" ? <PlayView studio={studio} /> : null}
             {tab === "code" ? <CodeScreen studio={studio} /> : null}
+            {tab === "library" ? <LibraryScreen studio={studio} /> : null}
             {tab === "mixer" ? <MixerScreen studio={studio} /> : null}
             {tab === "set" ? <SetScreen studio={studio} /> : null}
           </div>
