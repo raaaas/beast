@@ -12,13 +12,16 @@ class FakeEngine implements PlayEngine {
   resumed = 0;
   stopped = false;
   paused = false;
+  bpms: number[] = [];
   private cycle = 3.2;
   private latency: LatencySample | null = null;
   private cycleListeners = new Set<(cycle: number, pos: number) => void>();
   private latencyListeners = new Set<(sample: LatencySample) => void>();
 
   async init(): Promise<void> {}
-  setBpm(): void {}
+  setBpm(bpm: number): void {
+    this.bpms.push(bpm);
+  }
   async apply(program: string): Promise<void> {
     this.applied.push(program);
   }
@@ -115,6 +118,28 @@ describe("PlayScreen (quantized pad UI)", () => {
     fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
     act(() => engine.emitLatency(LATENCY));
     expect(screen.getByText("LAT 1480 MS")).toBeTruthy();
+  });
+
+  it("commits a manual BPM and calls the engine", () => {
+    const engine = new FakeEngine();
+    render(<PlayScreen engine={engine} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit BPM" }));
+    const input = screen.getByLabelText("BPM value");
+    fireEvent.input(input, { target: { value: "145.5" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(engine.bpms).toContain(145.5);
+    expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("145.5");
+  });
+
+  it("ignores an invalid manual BPM", () => {
+    const engine = new FakeEngine();
+    render(<PlayScreen engine={engine} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit BPM" }));
+    const input = screen.getByLabelText("BPM value");
+    fireEvent.input(input, { target: { value: "999" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(engine.bpms).toEqual([]);
+    expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("132");
   });
 
   it("STOP clears pads and a pad tap restarts the transport", async () => {

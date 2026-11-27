@@ -62,7 +62,7 @@ describe("crash-safe autosave", () => {
 
     render(<App store={store} />);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Set tempo by tapping" }).textContent).toContain("140"),
+      expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("140"),
     );
   });
 
@@ -78,7 +78,7 @@ describe("crash-safe autosave", () => {
 
     render(<App store={store} />);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Set tempo by tapping" }).textContent).toContain("150"),
+      expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("150"),
     );
   });
 
@@ -101,7 +101,7 @@ describe("crash-safe autosave", () => {
 
     render(<App store={store} />);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Set tempo by tapping" }).textContent).toContain("124"),
+      expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("124"),
     );
     screen.getByRole("button", { name: "SET" }).click();
     await waitFor(() => expect(screen.getByText(/AUTOSAVE WAS CORRUPT/)).toBeTruthy());
@@ -114,7 +114,7 @@ describe("crash-safe autosave", () => {
     };
     render(<App store={store} />);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Set tempo by tapping" }).textContent).toContain("132"),
+      expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("132"),
     );
     screen.getByRole("button", { name: "SET" }).click();
     await waitFor(() => expect(screen.getByText(/DEMO SET LOADED/)).toBeTruthy());

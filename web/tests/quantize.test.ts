@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextQuantizeCycle, onsetLatencyMs } from "../src/engine/quantize";
+import { clampBpm, nextQuantizeCycle, onsetLatencyMs } from "../src/engine/quantize";
 import { createDemoProject } from "../src/state/demoProject";
 import {
   emptySelection,
@@ -14,6 +14,14 @@ const project = createDemoProject();
 const kick = project.pads.find((pad) => pad.id === "kick-4x4")!;
 const offbeat = project.pads.find((pad) => pad.id === "offbeat")!;
 const clap = project.pads.find((pad) => pad.id === "clap-909")!;
+
+describe("BPM clamp", () => {
+  it("keeps one decimal place inside 60..200", () => {
+    expect(clampBpm(145.5)).toBe(145.5);
+    expect(clampBpm(59.9)).toBe(60);
+    expect(clampBpm(200.4)).toBe(200);
+  });
+});
 
 describe("nextQuantizeCycle", () => {
   it("rounds up to the requested grid", () => {

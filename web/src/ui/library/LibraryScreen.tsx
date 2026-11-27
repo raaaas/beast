@@ -10,6 +10,12 @@ import { createLibraryStore, type LibraryStore } from "../../lib/libraryStore";
 import type { Studio } from "../studio/useStudio";
 import { PackCard } from "./PackCard";
 
+const STARTER_PACK_URL = `${import.meta.env.BASE_URL}packs/starter.beastpack.zip`;
+
+// Generated sample URLs must outlive the Library screen: the pads using them
+// live on PLAY. They are released when the pack is removed or regenerated.
+const sampleUrls = new Map<string, string[]>();
+
 export function LibraryScreen({ studio }: { studio: Studio }) {
   const storeRef = useRef<LibraryStore | null>(null);
   const store = storeRef.current ?? (storeRef.current = createLibraryStore());
@@ -17,28 +23,27 @@ export function LibraryScreen({ studio }: { studio: Studio }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const urlsRef = useRef(new Map<string, string[]>());
 
   useEffect(() => {
     void store
       .list()
       .then(setPacks)
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
-    return () => {
-      for (const urls of urlsRef.current.values()) releasePackSamples(urls);
-      urlsRef.current.clear();
-    };
   }, [store]);
+
+  async function importBytes(bytes: Uint8Array) {
+    const pack = await readPackZip(bytes);
+    await store.save(pack);
+    setPacks(await store.list());
+    studio.flash(`IMPORTED ${pack.manifest.title || pack.manifest.slug}`);
+  }
 
   async function importFile(file: File | undefined) {
     if (!file) return;
     setBusy(true);
     setError(null);
     try {
-      const pack = await readPackZip(new Uint8Array(await file.arrayBuffer()));
-      await store.save(pack);
-      setPacks(await store.list());
-      studio.flash(`IMPORTED ${pack.manifest.title || pack.manifest.slug}`);
+      await importBytes(new Uint8Array(await file.arrayBuffer()));
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
@@ -47,15 +52,32 @@ export function LibraryScreen({ studio }: { studio: Studio }) {
     }
   }
 
+  async function importStarter() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(STARTER_PACK_URL);
+      if (!response.ok) throw new Error(`starter pack fetch failed: HTTP ${response.status}`);
+      await importBytes(new Uint8Array(await response.arrayBuffer()));
+    } catch (reason: unknown) {
+      console.error("[BEAST] starter pack import failed", reason);
+      setError(reason instanceof Error ? reason.message : String(reason));
+      studio.flash("STARTER PACK FAILED — SEE CONSOLE");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function generatePads(pack: StoredPack) {
     const { map, urls } = buildPackSamples(pack);
-    releasePackSamples(urlsRef.current.get(pack.id) ?? []);
-    urlsRef.current.set(pack.id, urls);
+    releasePackSamples(sampleUrls.get(pack.id) ?? []);
+    sampleUrls.set(pack.id, urls);
     try {
       await studio.engine?.loadSamples(map);
     } catch (reason: unknown) {
       releasePackSamples(urls);
-      urlsRef.current.delete(pack.id);
+      sampleUrls.delete(pack.id);
       studio.flash(`SAMPLE LOAD FAILED: ${reason instanceof Error ? reason.message : String(reason)}`);
       return;
     }
@@ -65,8 +87,8 @@ export function LibraryScreen({ studio }: { studio: Studio }) {
   }
 
   async function removePack(pack: StoredPack) {
-    releasePackSamples(urlsRef.current.get(pack.id) ?? []);
-    urlsRef.current.delete(pack.id);
+    releasePackSamples(sampleUrls.get(pack.id) ?? []);
+    sampleUrls.delete(pack.id);
     await store.remove(pack.id);
     setPacks(await store.list());
     studio.flash(`REMOVED ${pack.manifest.title || pack.manifest.slug}`);
@@ -81,10 +103,20 @@ export function LibraryScreen({ studio }: { studio: Studio }) {
             {packs.length} IMPORTED PACKS • OFFLINE {store.kind === "indexeddb" ? "INDEXEDDB" : "MEMORY"}
           </p>
         </div>
+        {packs.length === 0 ? (
+          <button
+            type="button"
+            disabled={busy}
+            class="h-12 rounded-sm bg-primary px-5 font-label text-label font-bold uppercase tracking-wider text-background disabled:opacity-50"
+            onClick={() => void importStarter()}
+          >
+            {busy ? "IMPORTING…" : "STARTER PACK"}
+          </button>
+        ) : null}
         <button
           type="button"
           disabled={busy}
-          class="h-12 rounded-sm bg-primary px-5 font-label text-label font-bold uppercase tracking-wider text-background disabled:opacity-50"
+          class="h-12 rounded-sm border border-outline bg-surface-raised px-5 font-label text-label font-bold uppercase tracking-wider text-on-surface disabled:opacity-50"
           onClick={() => fileRef.current?.click()}
         >
           {busy ? "IMPORTING…" : "IMPORT PACK"}

@@ -1,4 +1,4 @@
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./icons";
 import type { TransportPhase } from "./transport";
 
@@ -11,6 +11,21 @@ function pad3(value: number): string {
 function dbLabel(volume: number): string {
   if (volume <= 0.001) return "-∞";
   return (20 * Math.log10(volume)).toFixed(1);
+}
+
+function formatBpm(value: number): string {
+  return String(Math.round(value * 10) / 10);
+}
+
+function normalizeBpm(value: number): number {
+  return Math.round(Math.min(200, Math.max(60, value)) * 10) / 10;
+}
+
+function median(values: readonly number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[middle - 1]! + sorted[middle]!) / 2 : sorted[middle]!;
 }
 
 export function TransportBar({
@@ -46,26 +61,63 @@ export function TransportBar({
 }) {
   const taps = useRef<number[]>([]);
   const [tapCount, setTapCount] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const cancelEdit = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const beat = Math.min(3, Math.floor(pos * 4));
   const paused = transport === "paused";
   const stopped = transport === "stopped";
 
+  useEffect(() => {
+    if (!editing) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [editing]);
+
   function handleTap() {
     onTouch();
     const now = performance.now();
-    const recent = taps.current.filter((time) => now - time < 2200);
-    recent.push(now);
-    taps.current = recent.slice(-5);
-    setTapCount(taps.current.length);
-    if (taps.current.length < 2) return;
-    const intervals: number[] = [];
-    for (let i = 1; i < taps.current.length; i++) {
-      const previous = taps.current[i - 1];
-      const current = taps.current[i];
-      if (previous !== undefined && current !== undefined) intervals.push(current - previous);
+    const last = taps.current[taps.current.length - 1];
+    if (last !== undefined && now - last > 2500) {
+      taps.current = [now];
+    } else {
+      taps.current = [...taps.current, now].slice(-5);
     }
-    const average = intervals.reduce((sum, value) => sum + value, 0) / intervals.length;
-    if (average > 0) onBpm(Math.min(220, Math.max(40, Math.round(60000 / average))));
+    setTapCount(taps.current.length);
+
+    const gaps: number[] = [];
+    for (let index = 1; index < taps.current.length; index++) {
+      const previous = taps.current[index - 1];
+      const current = taps.current[index];
+      if (previous === undefined || current === undefined) continue;
+      const gap = current - previous;
+      if (gap > 0 && gap <= 2500) gaps.push(gap);
+    }
+    if (gaps.length < 2) return;
+    const center = median(gaps);
+    if (center > 0) onBpm(normalizeBpm(60000 / center));
+  }
+
+  function beginEdit() {
+    cancelEdit.current = false;
+    setDraft(formatBpm(bpm));
+    setEditing(true);
+  }
+
+  function commitEdit() {
+    if (cancelEdit.current) {
+      cancelEdit.current = false;
+      setEditing(false);
+      return;
+    }
+    const parsed = Number(draft);
+    if (draft.trim() !== "" && Number.isFinite(parsed) && parsed >= 60 && parsed <= 200) {
+      onBpm(normalizeBpm(parsed));
+      taps.current = [];
+      setTapCount(0);
+    }
+    setEditing(false);
   }
 
   return (
@@ -77,20 +129,49 @@ export function TransportBar({
         </div>
 
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="flex h-12 items-center gap-2 rounded-sm border border-outline bg-surface-raised px-3 transition-colors hover:border-primary"
-            aria-label="Set tempo by tapping"
-            onClick={handleTap}
-          >
-            <span class="font-code text-display font-bold leading-none tabular-nums text-on-surface">
-              {bpm}
-            </span>
-            <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">BPM</span>
-            {tapCount > 1 ? (
-              <span class="font-label text-[12px] text-primary">{tapCount}</span>
-            ) : null}
-          </button>
+          {editing ? (
+            <div class="flex h-12 items-center gap-2 rounded-sm border border-primary bg-surface-raised px-3">
+              <input
+                ref={inputRef}
+                type="number"
+                min="60"
+                max="200"
+                step="0.1"
+                value={draft}
+                aria-label="BPM value"
+                class="w-[5.5rem] bg-transparent font-code text-display font-bold leading-none tabular-nums text-on-surface outline-none"
+                onInput={(event) => setDraft(event.currentTarget.value)}
+                onBlur={commitEdit}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    cancelEdit.current = true;
+                    setEditing(false);
+                  }
+                }}
+              />
+              <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">BPM</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              class="flex h-12 items-center gap-2 rounded-sm border border-outline bg-surface-raised px-3 transition-colors hover:border-primary"
+              aria-label="Edit BPM"
+              title="Click to type a BPM"
+              onClick={beginEdit}
+            >
+              <span class="font-code text-display font-bold leading-none tabular-nums text-on-surface">
+                {formatBpm(bpm)}
+              </span>
+              <span class="font-label text-label uppercase tracking-wider text-on-surface-dim">BPM</span>
+              {tapCount > 1 ? (
+                <span class="font-label text-[12px] text-primary">{tapCount}</span>
+              ) : null}
+            </button>
+          )}
           <button
             type="button"
             class="h-12 rounded-sm border border-outline bg-surface-raised px-3 font-label text-label uppercase tracking-wider text-on-surface transition-transform hover:border-on-surface-dim active:scale-[0.97]"

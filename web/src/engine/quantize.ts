@@ -36,5 +36,6 @@ export function onsetLatencyMs(
 }
 
 export function clampBpm(bpm: number): number {
-  return Math.min(220, Math.max(40, Math.round(bpm)));
+  const clamped = Math.min(200, Math.max(60, bpm));
+  return Math.round(clamped * 10) / 10;
 }
