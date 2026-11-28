@@ -5,9 +5,9 @@
    playing = full-brightness fill + glow. */
 .lp-view {
   --lp-idle-base: #0b0d12; /* dark base the pad color mixes over */
-  --lp-idle-mix: 62%; /* pad color share in the idle fill — vivid, like the hardware */
-  --lp-idle-border: 85%; /* pad color share in the idle border */
-  --lp-queued-mix: 85%; /* pad color share when queued */
+  --lp-idle-mix: 26%; /* inactive pads are DIMMED — only playing pads glow */
+  --lp-idle-border: 40%; /* dim border for inactive pads */
+  --lp-queued-mix: 55%; /* queued: mid-bright + blinking ring */
 }
 
 .lp-view {
@@ -240,7 +240,7 @@
 
 .lp-pad:hover {
   border-color: var(--pad-color);
-  background: color-mix(in srgb, var(--pad-color) 62%, var(--lp-idle-base));
+  background: color-mix(in srgb, var(--pad-color) 40%, var(--lp-idle-base));
 }
 
 .lp-pad:active {
@@ -255,15 +255,15 @@
 }
 
 .lp-pad[data-state="playing"] {
-  /* white-hot flash like a real launchpad hit — unmistakable against idle color */
-  border: 1px solid color-mix(in srgb, #ffffff 70%, var(--pad-color));
+  /* white-hot flash like a real launchpad hit — unmistakable against the dimmed grid */
+  border: 1px solid #ffffff;
   background: color-mix(in srgb, var(--pad-color) 55%, #ffffff);
   color: #0b0d12;
   text-shadow: none;
   box-shadow:
-    0 0 26px color-mix(in srgb, var(--pad-color) 75%, transparent),
-    0 0 8px rgba(255, 255, 255, 0.35),
-    inset 0 0 18px rgba(255, 255, 255, 0.5);
+    0 0 30px color-mix(in srgb, var(--pad-color) 85%, transparent),
+    0 0 12px rgba(255, 255, 255, 0.5),
+    inset 0 0 20px rgba(255, 255, 255, 0.55);
 }
 
 .lp-pad[data-empty="true"] {
@@ -275,7 +275,7 @@
 
 .lp-pad-label {
   min-width: 0;
-  max-width: calc(100% - 30px); /* keep clear of the mode tag */
+  max-width: 100%;
   overflow: hidden;
   font-family: var(--font-label);
   font-size: 9px;
@@ -296,7 +296,14 @@
   font-size: 8px;
   font-weight: 600;
   letter-spacing: 0.08em;
-  opacity: 0.65;
+  opacity: 0; /* stay out of the label's way; shown on hover / playing */
+  transition: opacity 120ms ease-out;
+}
+
+.lp-pad:hover .lp-pad-mode,
+.lp-pad[data-state="playing"] .lp-pad-mode,
+.lp-pad[data-state="queued"] .lp-pad-mode {
+  opacity: 0.7;
 }
 
 .lp-pad-progress {
