@@ -4,7 +4,6 @@ import { AiScreen } from "../ai/AiScreen";
 import { CodeScreen } from "../code/CodeScreen";
 import { LibraryScreen } from "../library/LibraryScreen";
 import { MixerScreen } from "../mixer/MixerScreen";
-import { LaunchpadView } from "../launchpad/LaunchpadView";
 import { NavRail, type ScreenTab } from "../play/NavRail";
 import { PlayView } from "../play/PlayView";
 import { TransportBar } from "../play/TransportBar";
@@ -12,7 +11,7 @@ import { SetScreen } from "../set/SetScreen";
 import type { Studio } from "./useStudio";
 import "./studio.css";
 
-export function StudioShell({ studio, initialTab = "pads" }: { studio: Studio; initialTab?: ScreenTab }) {
+export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; initialTab?: ScreenTab }) {
   const [tab, setTab] = useState<ScreenTab>(initialTab);
   const [patternsRequested, setPatternsRequested] = useState<PatternCollectionId | null>(null);
 
@@ -50,7 +49,6 @@ export function StudioShell({ studio, initialTab = "pads" }: { studio: Studio; i
             key={tab}
             class={`min-h-0 min-w-0 flex-1 ${tab === "ai" ? "hidden" : "screen-fade flex"}`}
           >
-            {tab === "pads" ? <LaunchpadView /> : null}
             {tab === "play" ? <PlayView studio={studio} /> : null}
             {tab === "code" ? (
               <CodeScreen
