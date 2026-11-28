@@ -105,8 +105,4 @@ export function formatAdded(placed: readonly PadPlacement[], limit = 5): string 
   return `ADDED: ${shown.join(", ")}${rest > 0 ? `, +${rest} more` : ""}`;
 }
 
-/** "ADDED KICK_01 AT DRUMS ROW 2" for the one-shot → PAD action. */
-export function formatAddedOne(placed: PadPlacement | undefined, fallback: string): string {
-  if (!placed) return "NO FREE SLOTS — STOP OR UNLOCK A PAD";
-  return `ADDED ${fallback.toUpperCase()} AT ${placed.pad.group.toUpperCase()} ROW ${placed.row}`;
-}
+

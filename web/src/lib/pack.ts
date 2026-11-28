@@ -1,4 +1,4 @@
-import type { Group, Pad } from "../state/types";
+import type { Pad } from "../state/types";
 import { readZipIndex, unzipEntry, type ZipEntryInfo } from "./zip";
 
 export interface PackLoop {
@@ -39,14 +39,6 @@ export interface StoredPack {
   /** Audio entries, extractable on demand with unzipEntry(pack.zip, file). */
   files: PackFile[];
   importedAt: number;
-}
-
-export interface PackSample {
-  name: string;
-  file: string;
-  stem: string;
-  section: string;
-  bars: number;
 }
 
 function mimeFor(path: string): string {
@@ -94,17 +86,6 @@ export async function readPackZip(bytes: Uint8Array): Promise<StoredPack> {
   return { id: manifest.id || manifest.slug, manifest, grid, pads, zip, files, importedAt: Date.now() };
 }
 
-/** Every loop in manifest order, with its display tag and sample name. */
-export function packSamples(pack: StoredPack): PackSample[] {
-  return pack.manifest.loops.map((loop) => ({
-    name: sampleName(loop.file),
-    file: loop.file,
-    stem: loop.stem,
-    section: loop.section,
-    bars: loop.bars,
-  }));
-}
-
 function fileForSample(pack: StoredPack, name: string): PackFile {
   const file = pack.files.find((item) => sampleName(item.path) === name);
   if (!file) throw new Error(`sample ${name} is not in this pack`);
@@ -149,40 +130,6 @@ export function padsForPack(pack: StoredPack): Pad[] {
     kind: "sample",
     sampleRef: pad.sampleRef ?? pad.id,
   }));
-}
-
-const DRUM = /drum|kick|snare|hat|perc|tom|clave|conga|shaker|ride|crash|cymbal|rim|clap|whistle|bongo|wood|guiro|cowbell|cabasa|agogo|timbale|tambourine/i;
-
-/** Map a loop's instrument/section tag onto a Play grid group. */
-export function groupForLoop(loop: Pick<PackLoop, "stem" | "section">): Group {
-  const tag = `${loop.section} ${loop.stem}`;
-  if (/bass/i.test(tag)) return "bass";
-  if (/synth|pad|lead|chord|arp|key|stab/i.test(tag)) return "synth";
-  if (/fx|riser|sweep|noise/i.test(tag)) return "fx";
-  if (DRUM.test(tag)) return "drums";
-  if (loop.stem === "bass") return "bass";
-  if (loop.stem === "synth") return "synth";
-  if (loop.stem === "fx") return "fx";
-  return "sample";
-}
-
-/** Single-library-sample pad; placement assigns the final col/row. */
-export function padForSample(pack: StoredPack, sample: PackSample): Pad {
-  return {
-    id: `lib:${pack.id}:${sample.name}`,
-    col: 0,
-    row: 0,
-    label: sample.name.slice(0, 10).toUpperCase(),
-    group: groupForLoop(sample),
-    kind: "sample",
-    code: `s("${sample.name}")`,
-    mode: "oneshot",
-    quantize: "now",
-    locked: false,
-    aiTouched: false,
-    sampleRef: sample.name,
-    source: "code",
-  };
 }
 
 /** Release object URLs when a pack is removed or its samples are replaced. */

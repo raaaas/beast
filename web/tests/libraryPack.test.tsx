@@ -60,12 +60,11 @@ function fixtureZip(deflate = false) {
 }
 
 function mockObjectUrls() {
-  const urls: string[] = [];
-  const create = vi.fn(() => `blob:${urls.length}`);
+  const create = vi.fn(() => "blob:0");
   const revoke = vi.fn();
   Object.defineProperty(URL, "createObjectURL", { value: create, configurable: true });
   Object.defineProperty(URL, "revokeObjectURL", { value: revoke, configurable: true });
-  return { urls, create, revoke };
+  return { create, revoke };
 }
 
 describe("beastpack import", () => {
@@ -90,7 +89,7 @@ describe("beastpack import", () => {
     await expect(readPackZip(makeZip([{ name: "readme.txt", data: "x" }]))).rejects.toThrow(/pack.json/);
   });
 
-  it("maps pads and builds the Strudel sample map lazily on demand", async () => {
+  it("maps pads and extracts only the requested samples on demand", async () => {
     const pack = await readPackZip(fixtureZip(true));
     const pads = padsForPack(pack);
     expect(pads[0]?.id).toBe("demo:demo_drums_drop_4bars");
@@ -108,31 +107,15 @@ describe("beastpack import", () => {
     expect(revoke).toHaveBeenCalledWith("blob:0");
   });
 
-  it("renders the grid.txt text view and the sample list", async () => {
+  it("renders the generic pack card without a wav sample browser", async () => {
     const pack = await readPackZip(fixtureZip());
-    const onPreview = vi.fn();
-    const onAdd = vi.fn();
-    render(
-      <PackCard
-        pack={pack}
-        playing={`${pack.id}:demo_drums_drop_4bars`}
-        onGenerate={() => {}}
-        onRemove={() => {}}
-        onPreview={onPreview}
-        onAdd={onAdd}
-      />,
-    );
+    render(<PackCard pack={pack} onGenerate={() => {}} onRemove={() => {}} />);
+    expect(screen.queryByRole("button", { name: /SAMPLES/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /PREVIEW/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "GRID.TXT" }));
     expect(screen.getByText(/BEAST-GRID v1/)).toBeTruthy();
+    expect(screen.getByText(/K: x\.\.\.x/)).toBeTruthy();
     expect(screen.getByText(/stems unavailable/)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "SAMPLES (1)" }));
-    expect(screen.getByText("demo_drums_drop_4bars")).toBeTruthy();
-    expect(screen.getByLabelText("Playing demo_drums_drop_4bars")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Preview demo_drums_drop_4bars" }));
-    expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ name: "demo_drums_drop_4bars" }));
-    fireEvent.click(screen.getByRole("button", { name: "Add demo_drums_drop_4bars to pad" }));
-    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ name: "demo_drums_drop_4bars" }));
   });
 
   it("round-trips the pack list through the in-memory library store", async () => {

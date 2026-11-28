@@ -1,4 +1,4 @@
-import { useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   SNIPPET_CATEGORIES,
   SNIPPET_CREDIT,
@@ -29,6 +29,11 @@ export function PatternBrowser({
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    searchRef.current?.focus();
+  }, []);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -75,6 +80,7 @@ export function PatternBrowser({
 
       <div class="border-b border-outline p-2">
         <input
+          ref={searchRef}
           type="search"
           value={query}
           aria-label="Search patterns"

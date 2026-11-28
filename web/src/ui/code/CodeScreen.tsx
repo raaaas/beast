@@ -4,12 +4,20 @@ import { PadSelector } from "./PadSelector";
 import { PadWorkspace } from "./PadWorkspace";
 import { PatternBrowser } from "./PatternBrowser";
 
-export function CodeScreen({ studio }: { studio: Studio }) {
+export function CodeScreen({
+  studio,
+  openPatterns = false,
+  onPatternsClosed,
+}: {
+  studio: Studio;
+  openPatterns?: boolean;
+  onPatternsClosed?: () => void;
+}) {
   const pads = studio.project.pads;
   const [selectedId, setSelectedId] = useState(
     () => pads.find((pad) => !pad.locked)?.id ?? pads[0]?.id ?? "",
   );
-  const [showPatterns, setShowPatterns] = useState(false);
+  const [showPatterns, setShowPatterns] = useState(openPatterns);
   const [seed, setSeed] = useState<{ padId: string; text: string } | null>(null);
   const pad = pads.find((item) => item.id === selectedId) ?? pads[0];
 
@@ -37,7 +45,10 @@ export function CodeScreen({ studio }: { studio: Studio }) {
             setSeed({ padId: pad.id, text });
             studio.flash("PATTERN LOADED — RUN TO APPLY");
           }}
-          onClose={() => setShowPatterns(false)}
+          onClose={() => {
+            setShowPatterns(false);
+            onPatternsClosed?.();
+          }}
         />
       ) : null}
       <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">

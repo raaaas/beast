@@ -12,6 +12,17 @@ import "./studio.css";
 
 export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; initialTab?: ScreenTab }) {
   const [tab, setTab] = useState<ScreenTab>(initialTab);
+  const [patternsRequested, setPatternsRequested] = useState(false);
+
+  function changeTab(next: ScreenTab) {
+    setPatternsRequested(false);
+    setTab(next);
+  }
+
+  function openPatternsInCode() {
+    setPatternsRequested(true);
+    setTab("code");
+  }
 
   return (
     <div
@@ -36,15 +47,21 @@ export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; i
       />
 
       <div class="flex min-h-0 flex-1">
-        <NavRail active={tab} onChange={setTab} />
+        <NavRail active={tab} onChange={changeTab} />
         <div class="relative flex min-h-0 min-w-0 flex-1">
           <div
             key={tab}
             class={`min-h-0 min-w-0 flex-1 ${tab === "ai" ? "hidden" : "screen-fade flex"}`}
           >
             {tab === "play" ? <PlayView studio={studio} /> : null}
-            {tab === "code" ? <CodeScreen studio={studio} /> : null}
-            {tab === "library" ? <LibraryScreen studio={studio} /> : null}
+            {tab === "code" ? (
+              <CodeScreen
+                studio={studio}
+                openPatterns={patternsRequested}
+                onPatternsClosed={() => setPatternsRequested(false)}
+              />
+            ) : null}
+            {tab === "library" ? <LibraryScreen studio={studio} onOpenCode={openPatternsInCode} /> : null}
             {tab === "mixer" ? <MixerScreen studio={studio} /> : null}
             {tab === "set" ? <SetScreen studio={studio} /> : null}
           </div>

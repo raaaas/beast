@@ -22,6 +22,13 @@ describe("Studio shell navigation", () => {
     fireEvent.click(within(nav).getByRole("button", { name: "LIBRARY" }));
     expect(screen.getByRole("heading", { name: "LIBRARY" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "IMPORT PACK" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Strudel Snippets" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "OPEN IN CODE" }));
+    const search = screen.getByLabelText("Search patterns") as HTMLInputElement;
+    expect(document.activeElement).toBe(search);
+    expect(screen.getByRole("button", { name: /Techno Template/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close patterns" }));
 
     fireEvent.click(within(nav).getByRole("button", { name: "MIXER" }));
     expect(screen.getByText("CHANNEL STRIPS")).toBeTruthy();

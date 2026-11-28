@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAdded, formatAddedOne, GRID_COLS, GRID_ROWS, placePads } from "../src/lib/placement";
+import { formatAdded, GRID_COLS, GRID_ROWS, placePads } from "../src/lib/placement";
 import type { Pad } from "../src/state/types";
 
 function pad(id: string, col: number, row: number, patch: Partial<Pad> = {}): Pad {
@@ -45,18 +45,17 @@ describe("pad placement", () => {
   it("replaces the oldest non-locked, non-playing pad only when the grid is full", () => {
     const existing = fullGrid();
     existing[0] = { ...existing[0]!, locked: true };
-    existing[1] = { ...existing[1]!, locked: true };
     const incoming = [pad("new-1", 0, 0), pad("new-2", 0, 0)];
-    // p0-0 is locked, p0-1 is locked, so p1-0 is the first replaceable slot.
-    const result = placePads(existing, incoming, ["p1-0"]);
+    // p0-0 is locked and p0-1 is playing, so p0-2 is the first replaceable slot.
+    const result = placePads(existing, incoming, ["p0-1"]);
     expect(result.placed.map((item) => [item.col, item.row])).toEqual([
-      [1, 1],
-      [1, 2],
+      [0, 2],
+      [0, 3],
     ]);
-    expect(result.placed[0]?.replaced?.id).toBe("p1-1");
-    expect(result.placed[1]?.replaced?.id).toBe("p1-2");
+    expect(result.placed[0]?.replaced?.id).toBe("p0-2");
+    expect(result.placed[1]?.replaced?.id).toBe("p0-3");
     expect(result.pads.find((item) => item.id === "p0-0")?.locked).toBe(true);
-    expect(result.pads.find((item) => item.id === "p1-0")).toBeTruthy();
+    expect(result.pads.find((item) => item.id === "p0-1")).toBeTruthy();
   });
 
   it("skips incoming pads when every slot is locked or playing", () => {
@@ -84,6 +83,5 @@ describe("pad placement", () => {
       "ADDED: KICK 0 @ DRUMS R0, KICK 1 @ DRUMS R1, KICK 2 @ DRUMS R2, KICK 3 @ DRUMS R3, KICK 4 @ DRUMS R4, +1 more",
     );
     expect(formatAdded([])).toContain("NO FREE SLOTS");
-    expect(formatAddedOne(placed[2], "kick_02")).toBe("ADDED KICK_02 AT DRUMS ROW 2");
   });
 });
