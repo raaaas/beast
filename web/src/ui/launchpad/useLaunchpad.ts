@@ -115,6 +115,25 @@ export function useLaunchpad() {
     setQueued(next);
   }, []);
 
+  /** Re-read the engine's actual playing set — events missed while this view was
+   *  unmounted (e.g. the user visited another tab) would otherwise leave sounding
+   *  pads looking idle. Called on mount and whenever readiness flips. */
+  const resyncPlaying = useCallback(() => {
+    const engine = getLaunchpadEngine();
+    if (!engine.isReady()) return;
+    const next: Record<string, boolean> = {};
+    for (const pad of layoutRef.current.pads) {
+      if (!pad.sampleId) continue;
+      try {
+        if (engine.isPadPlaying(pad.id)) next[pad.id] = true;
+      } catch {
+        /* engine quirk — the subscription still corrects it */
+      }
+    }
+    playingRef.current = next;
+    setPlaying(next);
+  }, []);
+
   const sampleFor = useCallback((id: string | null): LPSampleDef | undefined => {
     if (!id) return undefined;
     try {
@@ -166,6 +185,7 @@ export function useLaunchpad() {
       readyRef.current = true;
       setReady(true);
     }
+    resyncPlaying(); // pads already sounding when this view mounts light up immediately
     const offState = engine.onPadState((padId, isPlaying) => {
       applyPlaying(padId, isPlaying);
       if (isPlaying) applyQueued(padId, false);
@@ -175,7 +195,12 @@ export function useLaunchpad() {
       offState();
       offBeat();
     };
-  }, [applyPlaying, applyQueued]);
+  }, [applyPlaying, applyQueued, resyncPlaying]);
+
+  // audio gate just opened → the engine may have been initialized since mount
+  useEffect(() => {
+    if (ready) resyncPlaying();
+  }, [ready, resyncPlaying]);
 
   // ---- progress polling (rAF while anything is playing) ------------------
   useEffect(() => {

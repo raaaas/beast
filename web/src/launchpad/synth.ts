@@ -19,15 +19,15 @@ export interface SynthSpec {
 }
 
 // hot pink family for drums, violet bass, cyan melodic, orange fx, white vox, red loops
-const COL_KICK = "#ff2d78";
-const COL_SNARE = "#ff5c9e";
-const COL_HAT = "#ff70b0";
-const COL_PERC = "#ff3d6e";
-const COL_BASS = "#8b5cf6";
+const COL_KICK = "#ff8a00";
+const COL_SNARE = "#ff2d78";
+const COL_HAT = "#ffd21e";
+const COL_PERC = "#7df53a";
+const COL_BASS = "#b44dff";
 const COL_MEL = "#22d3ee";
-const COL_FX = "#fb923c";
+const COL_FX = "#4da3ff";
 const COL_VOX = "#e2e8f0";
-const COL_LOOP = "#ef4444";
+const COL_LOOP = "#ff4040";
 
 // ---------- tiny node helpers (shared with the loop pattern builders) ----------
 

@@ -9,27 +9,32 @@ import { SYNTH_SPECS } from "./synth";
 export function categoryColor(category: LPCategory): string {
   switch (category) {
     case "kicks":
-      return "#ff2d78";
+      return "#ff8a00";
     case "snares":
-      return "#ff5c9e";
+      return "#ff2d78";
     case "hats":
-      return "#ff70b0";
+      return "#ffd21e";
     case "perc":
-      return "#ff3d6e";
+      return "#7df53a";
     case "bass":
-      return "#8b5cf6";
+      return "#b44dff";
     case "melodic":
       return "#22d3ee";
     case "fx":
-      return "#fb923c";
+      return "#4da3ff";
     case "vox":
       return "#e2e8f0";
     case "loops":
-      return "#ef4444";
+      return "#ff4040";
     case "user":
-      return "#facc15";
+      return "#38bdf8";
   }
 }
+
+/** Legacy palette hexes that were never user-customized → recolor on load. */
+export const LEGACY_COLORS: ReadonlySet<string> = new Set([
+  "#ff2d78", "#ff5c9e", "#ff70b0", "#ff3d6e", "#8b5cf6", "#fb923c", "#ef4444", "#facc15",
+]);
 
 export const CATEGORIES: { id: LPCategory; label: string }[] = [
   { id: "kicks", label: "KICKS" },

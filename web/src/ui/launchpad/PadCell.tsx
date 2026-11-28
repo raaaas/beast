@@ -34,7 +34,7 @@ export function PadCell({
       data-state={state}
       data-empty={empty ? "true" : undefined}
       aria-label={`${label || `Pad ${pad.index + 1}`}, ${pad.mode}${empty ? ", empty" : `, ${state}`}`}
-      style={`--pad-color:${pad.color}`}
+      style={`--pad-color:${empty ? "transparent" : pad.color}`}
       onPointerDown={(event) => {
         try {
           event.currentTarget.setPointerCapture(event.pointerId);

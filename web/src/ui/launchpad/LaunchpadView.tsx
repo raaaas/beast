@@ -1,5 +1,6 @@
 // Launchpad screen — 8x8 RGB pad grid + scene rail + FX bar + transport.
 // Self-contained: talks to the launchpad engine through useLaunchpad only.
+import { useRef } from "preact/hooks";
 import { FxBar } from "./FxBar";
 import { PadCell } from "./PadCell";
 import { PadEditor } from "./PadEditor";
@@ -8,9 +9,30 @@ import "./launchpad.css";
 
 const SCENE_ROWS = [0, 1, 2, 3, 4, 5, 6, 7];
 
+interface FullscreenElement extends HTMLElement {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+}
+
 export function LaunchpadView() {
   const lp = useLaunchpad();
   const layout = lp.layout;
+  const viewRef = useRef<HTMLElement | null>(null);
+
+  const toggleFullscreen = () => {
+    const el = viewRef.current;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen();
+      } else {
+        const wide = el as FullscreenElement;
+        if (el.requestFullscreen) void el.requestFullscreen();
+        else void wide.webkitRequestFullscreen?.(); // iPad Safari
+      }
+    } catch {
+      /* fullscreen denied (iframe/permission) — pad grid still works */
+    }
+  };
 
   const editingPad = lp.editingIndex !== null ? layout.pads[lp.editingIndex] : undefined;
 
@@ -23,7 +45,7 @@ export function LaunchpadView() {
   };
 
   return (
-    <main class="lp-view" onPointerDown={() => lp.enableAudio()} aria-label="Launchpad performance grid">
+    <main ref={viewRef} class="lp-view" onPointerDown={() => lp.enableAudio()} aria-label="Launchpad performance grid">
       {/* ---- transport strip ---- */}
       <header class="lp-transport">
         <div class="lp-bpm">
@@ -55,6 +77,15 @@ export function LaunchpadView() {
             aria-label="Master volume"
           />
         </label>
+        <button
+          type="button"
+          class="lp-tbtn"
+          aria-label="Toggle fullscreen"
+          title="Fullscreen"
+          onClick={toggleFullscreen}
+        >
+          ⛶
+        </button>
       </header>
 
       {/* ---- grid + scene rail ---- */}

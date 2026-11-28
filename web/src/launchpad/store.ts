@@ -3,7 +3,7 @@
 // replaced, unfixable layouts fall back to defaultLayout().
 
 import type { LPMasterFx, LPMode, LPPad, LPLayout, LPQuantize } from "./types";
-import { categoryColor, getSample } from "./library";
+import { categoryColor, getSample, LEGACY_COLORS } from "./library";
 
 const KEY = "beast.launchpad.v1";
 const PAD_COUNT = 64;
@@ -105,7 +105,12 @@ function padFrom(raw: unknown, index: number): LPPad {
   const mode = modeOf(r.mode);
   const quantize = quantizeOf(r.quantize);
   const sample = sampleId ? getSample(sampleId) : undefined;
-  const color = typeof r.color === "string" ? r.color : (sample?.color ?? categoryColor("kicks"));
+  // legacy palette colors (never user-customized) migrate to the vivid launchpad palette
+  const rawColor = typeof r.color === "string" ? r.color.toLowerCase() : null;
+  const color =
+    rawColor && LEGACY_COLORS.has(rawColor)
+      ? (sample?.color ?? categoryColor("kicks"))
+      : (rawColor ?? sample?.color ?? categoryColor("kicks"));
   return {
     id: typeof r.id === "string" ? r.id : `p${index}`,
     index,
