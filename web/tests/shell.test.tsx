@@ -21,13 +21,19 @@ describe("Studio shell navigation", () => {
 
     fireEvent.click(within(nav).getByRole("button", { name: "LIBRARY" }));
     expect(screen.getByRole("heading", { name: "LIBRARY" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "IMPORT PACK" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Strudel Snippets" })).toBeTruthy();
+    // Library emptied by owner decision 2026-11-28: no collection cards, no import UI.
+    expect(screen.queryByText(/Strudel Snippets/i)).toBeNull();
+    expect(screen.queryByText(/Human Drum Patterns/i)).toBeNull();
+    expect(screen.queryByText(/Human Songs/i)).toBeNull();
+    expect(screen.queryByText(/OPEN IN CODE/i)).toBeNull();
+    expect(screen.getByText("EMPTY")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "OPEN IN CODE" }));
-    const search = screen.getByLabelText("Search patterns") as HTMLInputElement;
-    expect(document.activeElement).toBe(search);
-    expect(screen.getByRole("button", { name: /Techno Template/ })).toBeTruthy();
+    // The CODE screen pattern browser is reached from CODE itself, not the Library.
+    fireEvent.click(within(nav).getByRole("button", { name: "CODE" }));
+    fireEvent.click(screen.getByRole("button", { name: /PATTERNS/i }));
+    expect(screen.getByRole("tab", { name: /DRUM PATTERNS/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /DRUM PATTERNS/ }));
+    expect(screen.getByRole("button", { name: /Amen, Amen, valid, LVM/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close patterns" }));
 
     fireEvent.click(within(nav).getByRole("button", { name: "MIXER" }));

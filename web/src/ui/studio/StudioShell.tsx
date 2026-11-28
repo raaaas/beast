@@ -1,8 +1,10 @@
 import { useState } from "preact/hooks";
+import type { PatternCollectionId } from "../../lib/patternLibrary";
 import { AiScreen } from "../ai/AiScreen";
 import { CodeScreen } from "../code/CodeScreen";
 import { LibraryScreen } from "../library/LibraryScreen";
 import { MixerScreen } from "../mixer/MixerScreen";
+import { LaunchpadView } from "../launchpad/LaunchpadView";
 import { NavRail, type ScreenTab } from "../play/NavRail";
 import { PlayView } from "../play/PlayView";
 import { TransportBar } from "../play/TransportBar";
@@ -10,18 +12,13 @@ import { SetScreen } from "../set/SetScreen";
 import type { Studio } from "./useStudio";
 import "./studio.css";
 
-export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; initialTab?: ScreenTab }) {
+export function StudioShell({ studio, initialTab = "pads" }: { studio: Studio; initialTab?: ScreenTab }) {
   const [tab, setTab] = useState<ScreenTab>(initialTab);
-  const [patternsRequested, setPatternsRequested] = useState(false);
+  const [patternsRequested, setPatternsRequested] = useState<PatternCollectionId | null>(null);
 
   function changeTab(next: ScreenTab) {
-    setPatternsRequested(false);
+    setPatternsRequested(null);
     setTab(next);
-  }
-
-  function openPatternsInCode() {
-    setPatternsRequested(true);
-    setTab("code");
   }
 
   return (
@@ -53,15 +50,16 @@ export function StudioShell({ studio, initialTab = "play" }: { studio: Studio; i
             key={tab}
             class={`min-h-0 min-w-0 flex-1 ${tab === "ai" ? "hidden" : "screen-fade flex"}`}
           >
+            {tab === "pads" ? <LaunchpadView /> : null}
             {tab === "play" ? <PlayView studio={studio} /> : null}
             {tab === "code" ? (
               <CodeScreen
                 studio={studio}
                 openPatterns={patternsRequested}
-                onPatternsClosed={() => setPatternsRequested(false)}
+                onPatternsClosed={() => setPatternsRequested(null)}
               />
             ) : null}
-            {tab === "library" ? <LibraryScreen studio={studio} onOpenCode={openPatternsInCode} /> : null}
+            {tab === "library" ? <LibraryScreen /> : null}
             {tab === "mixer" ? <MixerScreen studio={studio} /> : null}
             {tab === "set" ? <SetScreen studio={studio} /> : null}
           </div>

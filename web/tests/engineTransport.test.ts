@@ -26,6 +26,11 @@ vi.mock("@strudel/web", () => {
   mocks.repl = repl;
   mocks.context = context;
   return {
+    Pattern: class Pattern {
+      queryArc() {
+        return [];
+      }
+    },
     initStrudel: vi.fn(async () => repl),
     initAudio: vi.fn(async () => undefined),
     hush: mocks.hush,

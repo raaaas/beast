@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
-  SNIPPET_CATEGORIES,
-  SNIPPET_CREDIT,
-  SNIPPETS,
-  categoryOf,
-  type SnippetRecord,
-} from "../../lib/snippets";
+  PATTERN_COLLECTIONS,
+  categoriesFor,
+  collectionById,
+  loadText,
+  patternsFor,
+  type LibraryPattern,
+  type PatternCollectionId,
+} from "../../lib/patternLibrary";
 
-function statusOf(snippet: SnippetRecord): "valid" | "invalid" | "network" {
-  if (!snippet.offlineSafe) return "network";
-  return snippet.valid ? "valid" : "invalid";
+function statusOf(pattern: LibraryPattern): "valid" | "invalid" | "network" {
+  if (!pattern.offlineSafe) return "network";
+  return pattern.valid ? "valid" : "invalid";
 }
 
-function disabledReason(snippet: SnippetRecord): string {
-  if (!snippet.offlineSafe) return "needs external samples";
-  if (!snippet.valid) return snippet.error ?? "does not validate";
+function disabledReason(pattern: LibraryPattern): string {
+  if (!pattern.offlineSafe) return "needs external samples";
+  if (!pattern.valid) return pattern.error ?? "does not validate";
   return "";
 }
 
@@ -22,11 +24,14 @@ export function PatternBrowser({
   locked,
   onLoad,
   onClose,
+  initialCollection = "snippets",
 }: {
   locked: boolean;
   onLoad: (text: string) => void;
   onClose: () => void;
+  initialCollection?: PatternCollectionId;
 }) {
+  const [collection, setCollection] = useState<PatternCollectionId>(initialCollection);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -35,24 +40,34 @@ export function PatternBrowser({
     searchRef.current?.focus();
   }, []);
 
+  const list = patternsFor(collection);
+  const categories = categoriesFor(collection);
+  const meta = collectionById(collection);
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return SNIPPETS.filter((snippet) => {
-      const snippetCategory = categoryOf(snippet);
+    return list.filter((pattern) => {
       if (
         category &&
-        snippetCategory !== category &&
-        !snippetCategory.startsWith(`${category} / `)
+        pattern.category !== category &&
+        !pattern.category.startsWith(`${category} / `)
       ) {
         return false;
       }
       if (!needle) return true;
       return (
-        snippet.name.toLowerCase().includes(needle) ||
-        snippetCategory.toLowerCase().includes(needle)
+        pattern.name.toLowerCase().includes(needle) ||
+        pattern.category.toLowerCase().includes(needle)
       );
     });
-  }, [category, query]);
+  }, [category, list, query]);
+
+  function selectCollection(next: PatternCollectionId) {
+    setCollection(next);
+    setCategory("");
+    setQuery("");
+    searchRef.current?.focus();
+  }
 
   return (
     <aside
@@ -78,55 +93,83 @@ export function PatternBrowser({
         </div>
       </div>
 
+      <div role="tablist" aria-label="Pattern collection" class="grid grid-cols-3 gap-1 border-b border-outline p-1.5">
+        {PATTERN_COLLECTIONS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={collection === item.id}
+            data-collection={item.id}
+            class={`flex min-h-11 flex-col items-center justify-center rounded-sm border px-1 py-1 font-label text-[12px] uppercase leading-3 tracking-wider ${
+              collection === item.id
+                ? "border-primary bg-primary text-background"
+                : "border-outline bg-surface-raised text-on-surface-dim hover:text-on-surface"
+            }`}
+            onClick={() => selectCollection(item.id)}
+          >
+            <span class="truncate">{item.short}</span>
+            <span class="font-code text-[12px]">{item.total}</span>
+          </button>
+        ))}
+      </div>
+
       <div class="border-b border-outline p-2">
         <input
           ref={searchRef}
           type="search"
           value={query}
           aria-label="Search patterns"
-          placeholder="search name or category"
+          placeholder={collection === "songs" ? "search song name" : "search name or category"}
           class="h-10 w-full rounded-sm border border-outline bg-surface-raised px-3 font-body text-[12px] text-on-surface placeholder:text-on-surface-dim"
           onInput={(event) => setQuery(event.currentTarget.value)}
         />
-        <p class="mt-1 font-code text-[12px] text-on-surface-dim">
-          {filtered.length} / {SNIPPETS.length} patterns
-        </p>
+        <div class="mt-1 flex items-center justify-between gap-2 font-code text-[12px] text-on-surface-dim">
+          <span>
+            {filtered.length} / {list.length} {collection === "songs" ? "songs" : "patterns"}
+          </span>
+          <span class="rounded-sm border border-outline px-1.5 font-label text-[12px] uppercase tracking-wider">
+            {meta.source}
+          </span>
+        </div>
       </div>
 
       <div class="flex min-h-0 flex-1">
-        <nav aria-label="Pattern categories" class="w-[132px] shrink-0 overflow-y-auto border-r border-outline p-1">
-          <button
-            type="button"
-            aria-pressed={category === ""}
-            class={`mb-1 w-full rounded-sm px-2 py-1.5 text-left font-label text-[12px] uppercase ${
-              category === "" ? "bg-primary text-background" : "text-on-surface-dim hover:text-on-surface"
-            }`}
-            onClick={() => setCategory("")}
-          >
-            ALL
-          </button>
-          {SNIPPET_CATEGORIES.map((item) => {
-            const depth = Math.max(0, item.split(" / ").length - 1);
-            const label = item.split(" / ").at(-1) ?? item;
-            return (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={category === item}
-                title={item}
-                class={`mb-0.5 w-full truncate rounded-sm py-1 text-left font-label text-[12px] uppercase ${
-                  category === item
-                    ? "bg-primary text-background"
-                    : "text-on-surface-dim hover:text-on-surface"
-                }`}
-                style={`padding-left:${8 + depth * 10}px;padding-right:6px`}
-                onClick={() => setCategory(item)}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </nav>
+        {categories.length > 0 ? (
+          <nav aria-label="Pattern categories" class="w-[132px] shrink-0 overflow-y-auto border-r border-outline p-1">
+            <button
+              type="button"
+              aria-pressed={category === ""}
+              class={`mb-1 w-full rounded-sm px-2 py-1.5 text-left font-label text-[12px] uppercase ${
+                category === "" ? "bg-primary text-background" : "text-on-surface-dim hover:text-on-surface"
+              }`}
+              onClick={() => setCategory("")}
+            >
+              ALL
+            </button>
+            {categories.map((item) => {
+              const depth = Math.max(0, item.split(" / ").length - 1);
+              const label = item.split(" / ").at(-1) ?? item;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={category === item}
+                  title={item}
+                  class={`mb-0.5 w-full truncate rounded-sm py-1 text-left font-label text-[12px] uppercase ${
+                    category === item
+                      ? "bg-primary text-background"
+                      : "text-on-surface-dim hover:text-on-surface"
+                  }`}
+                  style={`padding-left:${8 + depth * 10}px;padding-right:6px`}
+                  onClick={() => setCategory(item)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+        ) : null}
 
         <div class="min-h-0 flex-1 overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
@@ -134,24 +177,25 @@ export function PatternBrowser({
               NO PATTERNS MATCH
             </p>
           ) : (
-            filtered.map((snippet) => {
-              const status = statusOf(snippet);
+            filtered.map((pattern) => {
+              const status = statusOf(pattern);
               const disabled = status !== "valid" || locked;
               return (
                 <button
-                  key={`${snippet.path.join("/")}-${snippet.name}`}
+                  key={pattern.key}
                   type="button"
                   disabled={disabled}
-                  title={disabledReason(snippet) || snippet.text}
-                  aria-label={`${snippet.name}, ${categoryOf(snippet)}, ${status}`}
+                  title={disabledReason(pattern) || pattern.name}
+                  aria-label={`${pattern.name}, ${pattern.category}, ${status}, ${meta.source}`}
                   data-status={status}
+                  data-kind={pattern.kind}
                   class={`mb-1 flex w-full flex-col rounded-sm border px-2 py-1.5 text-left ${
                     disabled
                       ? "cursor-not-allowed border-outline/50 bg-surface-raised/40 opacity-55"
                       : "border-outline bg-surface-raised hover:border-primary"
                   }`}
                   onClick={() => {
-                    if (!disabled) onLoad(snippet.text);
+                    if (!disabled) onLoad(loadText(pattern));
                   }}
                 >
                   <span class="flex w-full items-center gap-1.5">
@@ -160,8 +204,11 @@ export function PatternBrowser({
                         status === "valid" ? "bg-primary" : status === "invalid" ? "bg-on-surface-dim" : "bg-warning"
                       }`}
                     />
-                    <span class="truncate font-label text-[12px] uppercase text-on-surface">
-                      {snippet.name}
+                    <span class="min-w-0 flex-1 truncate font-label text-[12px] uppercase text-on-surface">
+                      {pattern.name}
+                    </span>
+                    <span class="shrink-0 font-label text-[12px] uppercase text-on-surface-dim">
+                      {meta.source}
                     </span>
                   </span>
                   <span class="truncate font-code text-[12px] text-on-surface-dim">
@@ -169,7 +216,7 @@ export function PatternBrowser({
                       ? "NEEDS EXTERNAL SAMPLES"
                       : status === "invalid"
                         ? "INVALID"
-                        : `${categoryOf(snippet)} • ${snippet.eventsPerCycle ?? 0} EV/CYCLE`}
+                        : `${pattern.category} • ${pattern.eventsPerCycle ?? 0} EV/CYCLE`}
                   </span>
                 </button>
               );
@@ -179,7 +226,7 @@ export function PatternBrowser({
       </div>
 
       <p class="border-t border-outline px-3 py-2 font-label text-[12px] uppercase leading-5 text-on-surface-dim">
-        {SNIPPET_CREDIT}
+        {meta.attribution}
       </p>
     </aside>
   );

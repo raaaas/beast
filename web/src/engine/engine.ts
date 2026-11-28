@@ -14,6 +14,7 @@ import { degreeToMidi, midiToFreq } from "./visual/scale";
 import { nextQuantizeCycle, onsetLatencyMs, clampBpm } from "./quantize";
 import { nowMs, type LatencySample, type PendingLatency } from "./latency";
 import { ensureAudioContext, resumeAudio, stopPlayback, suspendAudio } from "./audioTransport";
+import { ensureReplGlobals } from "./replGlobals";
 import { validateCode, type Ev, type ValidateResult } from "./validator";
 
 export interface Engine {
@@ -65,6 +66,7 @@ export class StrudelEngine implements PlayEngine {
   init(): Promise<void> {
     if (this.initializing) return this.initializing;
     this.initializing = (async () => {
+      ensureReplGlobals();
       // initStrudel() creates the AudioContext synchronously; call initAudio()
       // before the first await so resume() runs inside the user gesture (iOS).
       const strudelReady = initStrudel();

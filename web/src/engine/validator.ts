@@ -1,4 +1,6 @@
 import * as strudelWeb from "@strudel/web";
+import type { Pattern } from "@strudel/web";
+import { ensureReplGlobals, startPatternCollect, stopPatternCollect } from "./replGlobals";
 import type { Hap } from "@strudel/web";
 
 const { evalScope, isPattern, miniAllStrings, transpiler } = strudelWeb;
@@ -36,6 +38,7 @@ let scopeReady: Promise<void> | null = null;
 
 async function ensureScope(): Promise<void> {
   scopeReady ??= (async () => {
+    ensureReplGlobals();
     miniAllStrings();
     await evalScope(strudelWeb);
   })();
@@ -49,10 +52,19 @@ async function ensureScope(): Promise<void> {
  * pre-bundled copy of core+mini+tonal+webaudio, and importing both would execute
  * two Strudel cores in the app (seen as the "loaded more than once" warning).
  */
-async function dryEvaluate(code: string): Promise<unknown> {
+async function dryEvaluate(code: string): Promise<Pattern[]> {
+  ensureReplGlobals();
   const { output } = transpiler(code, {});
   const run = new Function(`"use strict"; return (async () => { ${output} })();`);
-  return await (run as () => Promise<unknown>)();
+  const collected = startPatternCollect();
+  let returned: unknown;
+  try {
+    returned = await (run as () => Promise<unknown>)();
+  } finally {
+    stopPatternCollect();
+  }
+  if (collected.length > 0) return collected;
+  return isPattern(returned) ? [returned] : [];
 }
 
 function errorMessage(error: unknown): string {
@@ -69,12 +81,12 @@ function toEv(hap: Hap): Ev {
 
 async function dryRun(code: string): Promise<ValidateResult> {
   await ensureScope();
-  const pattern = await dryEvaluate(code);
-  if (!isPattern(pattern)) {
+  const patterns = await dryEvaluate(code);
+  if (patterns.length === 0) {
     return { ok: false, error: "code did not produce a pattern" };
   }
 
-  const haps = pattern.queryArc(0, 2);
+  const haps = patterns.flatMap((pattern) => pattern.queryArc(0, 2));
   const onsets = haps.filter((hap) => hap.hasOnset());
   const eventsPerCycle = onsets.length / 2;
   const intentionallySilent = code.trim() === "silence";

@@ -48,6 +48,45 @@ describe("PatternBrowser", () => {
     expect(invalid.title).toContain("reverb");
   });
 
+  it("switches to human drum and song collections, filters, and strips song voicings", () => {
+    const { onLoad } = renderBrowser();
+    fireEvent.click(screen.getByRole("tab", { name: /DRUM PATTERNS/ }));
+    expect(screen.getByText(/492 \/ 492 patterns/)).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Pattern categories" });
+    expect(within(nav).getByRole("button", { name: "Afro" })).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: "Funk" })).toBeTruthy();
+
+    search("amen");
+    const amen = screen.getByRole("button", { name: /Amen, Amen, valid, LVM/ });
+    expect(amen).toBeTruthy();
+    fireEvent.click(amen);
+    expect(onLoad.mock.calls[0]?.[0]).toContain('stack(s("sbd")');
+    expect(screen.getByText(/lvm\/tidal-drum-patterns/)).toBeTruthy();
+
+    onLoad.mockClear();
+    fireEvent.click(screen.getByRole("tab", { name: /SONGS/ }));
+    expect(screen.queryByRole("navigation", { name: "Pattern categories" })).toBeNull();
+    expect(screen.getByText(/91 songs/)).toBeTruthy();
+    search("ameliewaltz");
+    const song = screen.getByRole("button", { name: /ameliewaltz, Songs, valid, EEFANO/ });
+    fireEvent.click(song);
+    const text = onLoad.mock.calls[0]?.[0] as string;
+    expect(text).not.toContain("setDefaultVoicings");
+    expect(text).toContain("stack(");
+    expect(screen.getByText(/eefano\/strudel-songs-collection/)).toBeTruthy();
+  });
+
+  it("keeps network and invalid human songs disabled", () => {
+    const { onLoad } = renderBrowser();
+    fireEvent.click(screen.getByRole("tab", { name: /SONGS/ }));
+    search("blackbird");
+    const network = screen.getByRole("button", { name: /blackbird, Songs, network/ }) as HTMLButtonElement;
+    expect(network.disabled).toBe(true);
+    expect(network.title).toContain("needs external samples");
+    fireEvent.click(network);
+    expect(onLoad).not.toHaveBeenCalled();
+  });
+
   it("does not load into a locked pad and shows the attribution", () => {
     const { onLoad } = renderBrowser(true);
     expect(screen.getByText("PAD LOCKED")).toBeTruthy();

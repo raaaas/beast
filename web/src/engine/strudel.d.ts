@@ -62,6 +62,8 @@ declare module "@strudel/web" {
     queryArc(begin: number, end: number, options?: Record<string, unknown>): Hap[];
   }
 
+  export const Pattern: { prototype: Pattern };
+
   export interface WebRepl {
     scheduler: { now(): number };
     setCps(cps: number): unknown;

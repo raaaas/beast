@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import type { PatternCollectionId } from "../../lib/patternLibrary";
 import type { Studio } from "../studio/useStudio";
 import { PadSelector } from "./PadSelector";
 import { PadWorkspace } from "./PadWorkspace";
@@ -6,18 +7,18 @@ import { PatternBrowser } from "./PatternBrowser";
 
 export function CodeScreen({
   studio,
-  openPatterns = false,
+  openPatterns = null,
   onPatternsClosed,
 }: {
   studio: Studio;
-  openPatterns?: boolean;
+  openPatterns?: PatternCollectionId | null;
   onPatternsClosed?: () => void;
 }) {
   const pads = studio.project.pads;
   const [selectedId, setSelectedId] = useState(
     () => pads.find((pad) => !pad.locked)?.id ?? pads[0]?.id ?? "",
   );
-  const [showPatterns, setShowPatterns] = useState(openPatterns);
+  const [showPatterns, setShowPatterns] = useState(openPatterns !== null);
   const [seed, setSeed] = useState<{ padId: string; text: string } | null>(null);
   const pad = pads.find((item) => item.id === selectedId) ?? pads[0];
 
@@ -39,6 +40,7 @@ export function CodeScreen({
       />
       {showPatterns ? (
         <PatternBrowser
+          initialCollection={openPatterns ?? "snippets"}
           locked={pad.locked}
           onLoad={(text) => {
             if (pad.locked) return;
@@ -57,7 +59,14 @@ export function CodeScreen({
             type="button"
             aria-expanded={showPatterns}
             class="h-10 rounded-sm border border-outline bg-surface-raised px-4 font-label text-[12px] uppercase tracking-wider text-on-surface hover:border-primary"
-            onClick={() => setShowPatterns((value) => !value)}
+            onClick={() => {
+              if (showPatterns) {
+                setShowPatterns(false);
+                onPatternsClosed?.();
+              } else {
+                setShowPatterns(true);
+              }
+            }}
           >
             PATTERNS
           </button>
