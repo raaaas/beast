@@ -3,6 +3,7 @@ import { composeProgram } from "../../engine/composer";
 import type { PlayEngine } from "../../engine/engine";
 import { createDemoProject } from "../../state/demoProject";
 import type { ProjectStore, StoredProject } from "../../state/projectStore";
+import type { PadPlacement } from "../../lib/placement";
 import type { Channel, Master, MonoModel, Pad, Project, Quantize, VisualModel } from "../../state/types";
 import { emptySelection, type PlaySelection } from "../play/selection";
 import type { EngineStatus } from "../play/TransportBar";
@@ -42,7 +43,7 @@ export interface Studio {
   stop(): void;
   pause(): Promise<void>;
   resume(): Promise<void>;
-  importPads(pads: Pad[]): void;
+  importPads(pads: Pad[]): PadPlacement[];
   updatePad(padId: string, patch: Partial<Pad>): void;
   runPad(pad: Pad, code: string, at: Quantize, silent?: boolean): void;
   applyVisual(

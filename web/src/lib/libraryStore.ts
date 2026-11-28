@@ -12,7 +12,9 @@ function clone(pack: StoredPack): StoredPack {
     ...pack,
     manifest: structuredClone(pack.manifest),
     pads: structuredClone(pack.pads),
-    files: pack.files.map((file) => ({ ...file, data: file.data.slice(0) })),
+    // Blob.slice does not copy the underlying ZIP bytes.
+    zip: pack.zip.slice(0, pack.zip.size, pack.zip.type),
+    files: pack.files.map((file) => ({ ...file })),
   };
 }
 

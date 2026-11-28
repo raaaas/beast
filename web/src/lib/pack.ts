@@ -1,5 +1,5 @@
-import type { Pad } from "../state/types";
-import { unzip } from "./zip";
+import type { Group, Pad } from "../state/types";
+import { readZipIndex, unzipEntry, type ZipEntryInfo } from "./zip";
 
 export interface PackLoop {
   file: string;
@@ -24,10 +24,9 @@ export interface PackManifest {
   warnings?: string[];
 }
 
-export interface PackFile {
-  path: string;
+/** Index row only; the audio bytes stay compressed inside `StoredPack.zip`. */
+export interface PackFile extends ZipEntryInfo {
   type: string;
-  data: ArrayBuffer;
 }
 
 export interface StoredPack {
@@ -35,8 +34,19 @@ export interface StoredPack {
   manifest: PackManifest;
   grid: string;
   pads: Pad[];
+  /** Raw .beastpack.zip bytes. Stored as a Blob so slicing never copies. */
+  zip: Blob;
+  /** Audio entries, extractable on demand with unzipEntry(pack.zip, file). */
   files: PackFile[];
   importedAt: number;
+}
+
+export interface PackSample {
+  name: string;
+  file: string;
+  stem: string;
+  section: string;
+  bars: number;
 }
 
 function mimeFor(path: string): string {
@@ -45,49 +55,86 @@ function mimeFor(path: string): string {
   return "application/octet-stream";
 }
 
-function decodePath(path: string): string {
+/** Loop file basename without extension: "loops/hat_01.wav" -> "hat_01". */
+export function sampleName(path: string): string {
   const name = path.split("/").pop() ?? path;
   return name.replace(/\.[^.]+$/, "");
 }
 
-/** Parse a .beastpack.zip into a storage-ready record. No network, no dependency. */
+async function readText(zip: Blob, entries: ZipEntryInfo[], path: string): Promise<string | undefined> {
+  const entry = entries.find((item) => item.path === path);
+  if (!entry) return undefined;
+  return new TextDecoder().decode(await unzipEntry(zip, entry));
+}
+
+/**
+ * Parse a .beastpack.zip into a storage-ready record. Only pack.json/pads.json/
+ * grid.txt are inflated; wav entries are indexed and left compressed.
+ */
 export async function readPackZip(bytes: Uint8Array): Promise<StoredPack> {
-  const entries = await unzip(bytes);
-  const packBytes = entries.get("pack.json");
-  if (!packBytes) throw new Error("pack.json is missing");
-  const manifest = JSON.parse(new TextDecoder().decode(packBytes)) as PackManifest;
+  const entries = readZipIndex(bytes);
+  const zip = new Blob([bytes.slice().buffer]);
+  const manifestText = await readText(zip, entries, "pack.json");
+  if (!manifestText) throw new Error("pack.json is missing");
+  const manifest = JSON.parse(manifestText) as PackManifest;
   if (manifest.format !== 1) throw new Error(`unsupported pack format ${manifest.format}`);
   if (!Array.isArray(manifest.loops) || manifest.loops.length === 0) {
     throw new Error("pack has no loops");
   }
-  const padsBytes = entries.get("pads.json");
-  const pads = padsBytes ? (JSON.parse(new TextDecoder().decode(padsBytes)) as Pad[]) : [];
-  const grid = entries.get("grid.txt")
-    ? new TextDecoder().decode(entries.get("grid.txt")!)
-    : "";
+  const padsText = await readText(zip, entries, "pads.json");
+  const pads = padsText ? (JSON.parse(padsText) as Pad[]) : [];
+  const grid = (await readText(zip, entries, "grid.txt")) ?? "";
 
   const files: PackFile[] = [];
-  for (const [path, data] of entries) {
-    if (!path.startsWith("loops/") && !path.startsWith("stems/")) continue;
-    const copy = data.slice();
-    files.push({ path, type: mimeFor(path), data: copy.buffer as ArrayBuffer });
+  for (const entry of entries) {
+    if (!entry.path.startsWith("loops/") && !entry.path.startsWith("stems/")) continue;
+    files.push({ ...entry, type: mimeFor(entry.path) });
   }
   if (files.length === 0) throw new Error("pack has no audio files");
-  return { id: manifest.id || manifest.slug, manifest, grid, pads, files, importedAt: Date.now() };
+  return { id: manifest.id || manifest.slug, manifest, grid, pads, zip, files, importedAt: Date.now() };
 }
 
-/** Build the Strudel sample map for loops, e.g. name -> [object URL]. */
-export function buildPackSamples(pack: StoredPack): {
-  map: Record<string, string[]>;
-  urls: string[];
-} {
+/** Every loop in manifest order, with its display tag and sample name. */
+export function packSamples(pack: StoredPack): PackSample[] {
+  return pack.manifest.loops.map((loop) => ({
+    name: sampleName(loop.file),
+    file: loop.file,
+    stem: loop.stem,
+    section: loop.section,
+    bars: loop.bars,
+  }));
+}
+
+function fileForSample(pack: StoredPack, name: string): PackFile {
+  const file = pack.files.find((item) => sampleName(item.path) === name);
+  if (!file) throw new Error(`sample ${name} is not in this pack`);
+  return file;
+}
+
+/** Decode one loop on demand (Blob slice -> optional inflate). */
+export async function readPackSample(
+  pack: StoredPack,
+  name: string,
+): Promise<{ data: Uint8Array; type: string }> {
+  const file = fileForSample(pack, name);
+  return { data: await unzipEntry(pack.zip, file), type: file.type };
+}
+
+/**
+ * Build the Strudel sample map for the requested loops only. Each URL is
+ * created from freshly extracted bytes, never from every wav in the pack.
+ */
+export async function buildPackSamples(
+  pack: StoredPack,
+  names: readonly string[],
+): Promise<{ map: Record<string, string[]>; urls: string[] }> {
   const map: Record<string, string[]> = {};
   const urls: string[] = [];
-  for (const file of pack.files) {
-    if (!file.path.startsWith("loops/")) continue;
-    const url = URL.createObjectURL(new Blob([file.data], { type: file.type }));
+  for (const name of names) {
+    const { data, type } = await readPackSample(pack, name);
+    const url = URL.createObjectURL(new Blob([data.slice().buffer], { type }));
     urls.push(url);
-    map[decodePath(file.path)] = [url];
+    map[name] = [url];
   }
   return { map, urls };
 }
@@ -102,6 +149,40 @@ export function padsForPack(pack: StoredPack): Pad[] {
     kind: "sample",
     sampleRef: pad.sampleRef ?? pad.id,
   }));
+}
+
+const DRUM = /drum|kick|snare|hat|perc|tom|clave|conga|shaker|ride|crash|cymbal|rim|clap|whistle|bongo|wood|guiro|cowbell|cabasa|agogo|timbale|tambourine/i;
+
+/** Map a loop's instrument/section tag onto a Play grid group. */
+export function groupForLoop(loop: Pick<PackLoop, "stem" | "section">): Group {
+  const tag = `${loop.section} ${loop.stem}`;
+  if (/bass/i.test(tag)) return "bass";
+  if (/synth|pad|lead|chord|arp|key|stab/i.test(tag)) return "synth";
+  if (/fx|riser|sweep|noise/i.test(tag)) return "fx";
+  if (DRUM.test(tag)) return "drums";
+  if (loop.stem === "bass") return "bass";
+  if (loop.stem === "synth") return "synth";
+  if (loop.stem === "fx") return "fx";
+  return "sample";
+}
+
+/** Single-library-sample pad; placement assigns the final col/row. */
+export function padForSample(pack: StoredPack, sample: PackSample): Pad {
+  return {
+    id: `lib:${pack.id}:${sample.name}`,
+    col: 0,
+    row: 0,
+    label: sample.name.slice(0, 10).toUpperCase(),
+    group: groupForLoop(sample),
+    kind: "sample",
+    code: `s("${sample.name}")`,
+    mode: "oneshot",
+    quantize: "now",
+    locked: false,
+    aiTouched: false,
+    sampleRef: sample.name,
+    source: "code",
+  };
 }
 
 /** Release object URLs when a pack is removed or its samples are replaced. */

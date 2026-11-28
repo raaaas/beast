@@ -148,6 +148,7 @@ def main() -> int:
     for fam, items in packs.items():
         slug = f"drumabuse-{fam.lower()}"
         loops, pads, wavs_out = [], [], {}
+        per_machine: dict[str, int] = {}
         for n, (cat, src, dest) in enumerate(items[: TARGET_PER_PACK]):
             data, sr = sf.read(dest, dtype="float32")
             if data.ndim > 1:
@@ -157,7 +158,9 @@ def main() -> int:
                 data = np.interp(np.linspace(0, len(data) - 1, k), np.arange(len(data)), data)
             peak = float(np.max(np.abs(data))) or 1.0
             data = data / peak * 0.9
-            name = f"drumabuse_{fam.lower()}_{n:03d}"
+            machine = src.split("/")[1]
+            per_machine[machine] = per_machine.get(machine, 0) + 1
+            name = f"da_{machine}_{cat}_{per_machine[machine]:03d}"
             bar = 2.0  # 1-bar loop container at 120 bpm
             buf = np.zeros(int(bar * SR), dtype="float32")
             buf[: len(data)] = data[: len(buf)]
@@ -172,8 +175,9 @@ def main() -> int:
             wavs_out[rel] = bio.getvalue()
             loops.append({"file": rel, "stem": "drums", "section": cat, "bars": 1})
             if n < 6:
+                label = f"{machine.split('-')[-1][:4].upper()} {cat[:4].upper()}"
                 pads.append({
-                    "id": name, "col": 0, "row": n, "label": f"{fam[:4]} {n + 1}",
+                    "id": name, "col": 0, "row": n, "label": label,
                     "group": "drums", "kind": "sample", "code": f's("{name}").loopAt(1)',
                     "mode": "oneshot", "quantize": "now", "locked": False,
                     "aiTouched": False, "sampleRef": name, "source": "code",

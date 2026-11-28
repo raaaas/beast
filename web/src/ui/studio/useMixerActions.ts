@@ -1,5 +1,6 @@
 import { useCallback } from "preact/hooks";
 import type { PlayEngine } from "../../engine/engine";
+import { placePads, type PadPlacement } from "../../lib/placement";
 import {
   updateBpm,
   updateChannel as updateChannelAction,
@@ -54,13 +55,16 @@ export function useMixerActions({
   );
 
   const importPads = useCallback(
-    (incoming: Pad[]) => {
+    (incoming: Pad[]): PadPlacement[] => {
       const project = getProject();
-      const bySlot = new Map(project.pads.map((pad) => [`${pad.col}:${pad.row}`, pad]));
-      for (const pad of incoming) bySlot.set(`${pad.col}:${pad.row}`, pad);
-      setProject({ ...project, pads: [...bySlot.values()] });
+      const selection = getSelection();
+      // Never displace a pad that is audible or queued to become audible.
+      const protectedIds = [...selection.sounding, ...selection.target];
+      const result = placePads(project.pads, incoming, protectedIds);
+      setProject({ ...project, pads: result.pads });
+      return result.placed;
     },
-    [getProject, setProject],
+    [getProject, getSelection, setProject],
   );
 
   return { updateChannel, updateMaster, setBpm, importPads };
