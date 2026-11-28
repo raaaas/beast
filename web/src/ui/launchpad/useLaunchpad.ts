@@ -1,0 +1,472 @@
+// Launchpad UI state hook. Talks ONLY to the public engine contract:
+// engine.ts (getLaunchpadEngine), library.ts (getSample), store.ts (layout persistence).
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import type { LPBeat, LPLayout, LPMasterFx, LPPad, LPSampleDef } from "../../launchpad/types";
+import { getLaunchpadEngine } from "../../launchpad/engine";
+import { getSample } from "../../launchpad/library";
+import { defaultLayout, loadLayout, saveLayout } from "../../launchpad/store";
+
+export type PadVisualState = "idle" | "queued" | "playing";
+
+const LONG_PRESS_MS = 500;
+const ONESHOT_ACTIVE_GRACE_MS = 600;
+
+const DEFAULT_FX: LPMasterFx = { filter: 1, reverb: 0, delay: 0, drive: 0, stutter: false };
+const DEFAULT_VOLUME = 0.9; // engine's masterGain default
+
+/** Settings copied by COPY PAD (everything that makes a pad sound/look the way it does). */
+function padToPatch(pad: LPPad): Partial<LPPad> {
+  return {
+    label: pad.label,
+    sampleId: pad.sampleId,
+    mode: pad.mode,
+    quantize: pad.quantize,
+    gain: pad.gain,
+    pitch: pad.pitch,
+    reverse: pad.reverse,
+    cutoff: pad.cutoff,
+    reverb: pad.reverb,
+    delay: pad.delay,
+    color: pad.color,
+  };
+}
+
+interface PressEntry {
+  index: number;
+  timer: number;
+  longFired: boolean;
+}
+
+function loadLayoutSafe(): LPLayout {
+  try {
+    return loadLayout();
+  } catch {
+    return defaultLayout();
+  }
+}
+
+export function useLaunchpad() {
+  const [layout, setLayout] = useState<LPLayout>(loadLayoutSafe);
+  const [ready, setReady] = useState(false);
+  const [beat, setBeat] = useState<LPBeat | null>(null);
+  const [playing, setPlaying] = useState<Record<string, boolean>>({});
+  const [queued, setQueued] = useState<Record<string, boolean>>({});
+  const [progress, setProgress] = useState<Record<string, number>>({});
+  const [masterFx, setMasterFxState] = useState<LPMasterFx>(DEFAULT_FX);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [clipboard, setClipboard] = useState<Partial<LPPad> | null>(null);
+  // MASTER volume — wired to the engine's setMasterVolume (0..1.5).
+  const [masterVolume, setMasterVolumeState] = useState(DEFAULT_VOLUME);
+
+  const layoutRef = useRef(layout);
+  const playingRef = useRef<Record<string, boolean>>({});
+  const queuedRef = useRef<Record<string, boolean>>({});
+  const progressRef = useRef<Record<string, number>>({});
+  const readyRef = useRef(false);
+  const enablingRef = useRef(false);
+  const firedAtRef = useRef<Record<string, number>>({});
+  const pressesRef = useRef(new Map<number, PressEntry>());
+
+  const applyPlaying = useCallback((padId: string, on: boolean) => {
+    const next = { ...playingRef.current };
+    if (on) next[padId] = true;
+    else delete next[padId];
+    playingRef.current = next;
+    setPlaying(next);
+  }, []);
+
+  const applyQueued = useCallback((padId: string, on: boolean) => {
+    const next = { ...queuedRef.current };
+    if (on) next[padId] = true;
+    else delete next[padId];
+    queuedRef.current = next;
+    setQueued(next);
+  }, []);
+
+  const sampleFor = useCallback((id: string | null): LPSampleDef | undefined => {
+    if (!id) return undefined;
+    try {
+      return getSample(id) as LPSampleDef | undefined;
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  const resumeEngine = useCallback(() => {
+    const engine = getLaunchpadEngine();
+    try {
+      void engine.resume();
+    } catch {
+      /* engine not created yet — enableAudio() will init it */
+    }
+  }, []);
+
+  // ---- audio gate --------------------------------------------------------
+  const enableAudio = useCallback(() => {
+    resumeEngine(); // cheap, works even when already initialised
+    if (readyRef.current || enablingRef.current) return;
+    enablingRef.current = true;
+    void (async () => {
+      const engine = getLaunchpadEngine();
+      try {
+        if (!engine.isReady()) await engine.init();
+        engine.setBpm(layoutRef.current.bpm);
+        try {
+          setMasterFxState({ ...engine.getMasterFx() });
+          setMasterVolumeState(Math.min(1.5, Math.max(0, engine.getMasterVolume())));
+        } catch {
+          setMasterFxState(DEFAULT_FX);
+        }
+        await engine.resume();
+        readyRef.current = true;
+        setReady(true);
+      } catch {
+        /* stay gated; user can tap again */
+      } finally {
+        enablingRef.current = false;
+      }
+    })();
+  }, [resumeEngine]);
+
+  useEffect(() => {
+    const engine = getLaunchpadEngine();
+    if (engine.isReady()) {
+      readyRef.current = true;
+      setReady(true);
+    }
+    const offState = engine.onPadState((padId, isPlaying) => {
+      applyPlaying(padId, isPlaying);
+      if (isPlaying) applyQueued(padId, false);
+    });
+    const offBeat = engine.onBeat((next) => setBeat(next));
+    return () => {
+      offState();
+      offBeat();
+    };
+  }, [applyPlaying, applyQueued]);
+
+  // ---- progress polling (rAF while anything is playing) ------------------
+  useEffect(() => {
+    const ids = Object.keys(playing);
+    if (ids.length === 0) return;
+    const engine = getLaunchpadEngine();
+    let raf = 0;
+    let stopped = false;
+    const tick = () => {
+      if (stopped) return;
+      const next: Record<string, number> = {};
+      let changed = false;
+      for (const id of ids) {
+        let value = 0;
+        try {
+          value = engine.padProgress(id);
+        } catch {
+          value = 0;
+        }
+        if (Math.abs(value - (progressRef.current[id] ?? 0)) > 0.002) changed = true;
+        next[id] = value;
+      }
+      progressRef.current = next;
+      if (changed) setProgress(next);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+    };
+  }, [playing]);
+
+  // ---- pad actions -------------------------------------------------------
+  const tapPad = useCallback(
+    (index: number) => {
+      const pad = layoutRef.current.pads[index];
+      if (!pad) return;
+      const sample = sampleFor(pad.sampleId);
+      if (!sample) return;
+      const engine = getLaunchpadEngine();
+      firedAtRef.current[pad.id] = Date.now();
+      if (pad.mode === "loop") {
+        if (playingRef.current[pad.id] || queuedRef.current[pad.id]) {
+          engine.stopPad(pad.id); // stop queued on the beat grid
+          if (queuedRef.current[pad.id]) applyQueued(pad.id, false);
+        } else {
+          engine.launchPad(pad, sample);
+          applyQueued(pad.id, true);
+        }
+      } else {
+        engine.triggerPad(pad, sample); // oneshot / hold fire immediately
+        applyPlaying(pad.id, true);
+      }
+    },
+    [applyPlaying, applyQueued, sampleFor],
+  );
+
+  const releasePad = useCallback(
+    (index: number) => {
+      const pad = layoutRef.current.pads[index];
+      if (!pad) return;
+      if (pad.mode !== "hold") return;
+      getLaunchpadEngine().releasePad(pad.id);
+      applyPlaying(pad.id, false);
+    },
+    [applyPlaying],
+  );
+
+  const padDown = useCallback(
+    (index: number, pointerId: number) => {
+      const pad = layoutRef.current.pads[index];
+      if (!pad) return;
+      enableAudio(); // first interaction unlocks the AudioContext
+      const entry: PressEntry = { index, timer: 0, longFired: false };
+      entry.timer = window.setTimeout(() => {
+        entry.longFired = true;
+        pressesRef.current.delete(pointerId);
+        setEditingIndex(index); // long-press wins: pending tap is suppressed
+      }, LONG_PRESS_MS);
+      pressesRef.current.set(pointerId, entry);
+      if (pad.sampleId && pad.mode !== "loop") tapPad(index); // oneshot/hold play on finger-down
+    },
+    [enableAudio, tapPad],
+  );
+
+  const padUp = useCallback(
+    (index: number, pointerId: number) => {
+      const entry = pressesRef.current.get(pointerId);
+      if (!entry) return;
+      window.clearTimeout(entry.timer);
+      pressesRef.current.delete(pointerId);
+      const pad = layoutRef.current.pads[index];
+      if (!pad) return;
+      if (entry.longFired) return; // became an edit; hold pads keep sounding as a live audition
+      if (pad.mode === "loop") tapPad(index);
+      else if (pad.mode === "hold") releasePad(index);
+    },
+    [releasePad, tapPad],
+  );
+
+  const padCancel = useCallback(
+    (index: number, pointerId: number) => {
+      const entry = pressesRef.current.get(pointerId);
+      if (!entry) return;
+      window.clearTimeout(entry.timer);
+      pressesRef.current.delete(pointerId);
+      if (!entry.longFired) releasePad(index);
+    },
+    [releasePad],
+  );
+
+  // ---- scenes ------------------------------------------------------------
+  const launchScene = useCallback(
+    (row: number) => {
+      enableAudio();
+      const pads = layoutRef.current.pads;
+      const engine = getLaunchpadEngine();
+      for (let col = 0; col < 8; col++) {
+        const pad = pads[row * 8 + col];
+        if (!pad || !pad.sampleId) continue;
+        const sample = sampleFor(pad.sampleId);
+        if (!sample) continue;
+        firedAtRef.current[pad.id] = Date.now();
+        if (pad.mode === "loop") {
+          if (playingRef.current[pad.id] || queuedRef.current[pad.id]) continue;
+          engine.launchPad(pad, sample);
+          applyQueued(pad.id, true);
+        } else {
+          engine.triggerPad(pad, sample); // oneshot/hold on the row fire instantly
+          applyPlaying(pad.id, true);
+        }
+      }
+    },
+    [applyPlaying, applyQueued, enableAudio, sampleFor],
+  );
+
+  const releaseScene = useCallback(
+    (row: number) => {
+      const pads = layoutRef.current.pads;
+      const engine = getLaunchpadEngine();
+      for (let col = 0; col < 8; col++) {
+        const pad = pads[row * 8 + col];
+        if (pad && pad.mode === "hold") {
+          engine.releasePad(pad.id);
+          applyPlaying(pad.id, false);
+        }
+      }
+    },
+    [applyPlaying],
+  );
+
+  /** Active when every sampled pad on the row is sounding (oneshots get a short grace window). */
+  const sceneActive = useCallback((row: number) => {
+    const pads = layoutRef.current.pads;
+    let sampled = 0;
+    for (let col = 0; col < 8; col++) {
+      const pad = pads[row * 8 + col];
+      if (!pad || !pad.sampleId) continue;
+      sampled++;
+      if (playingRef.current[pad.id]) continue;
+      if (pad.mode !== "loop" && Date.now() - (firedAtRef.current[pad.id] ?? 0) < ONESHOT_ACTIVE_GRACE_MS) continue;
+      return false;
+    }
+    return sampled > 0;
+  }, []);
+
+  // ---- layout editing ----------------------------------------------------
+  const updatePad = useCallback(
+    (index: number, patch: Partial<LPPad>) => {
+      const prev = layoutRef.current;
+      const current = prev.pads[index];
+      if (!current) return;
+      const nextPad: LPPad = { ...current, ...patch };
+      const pads = prev.pads.slice();
+      pads[index] = nextPad;
+      const next: LPLayout = { ...prev, pads };
+      layoutRef.current = next;
+      setLayout(next);
+      saveLayout(next);
+
+      const audibleKeys: Array<keyof LPPad> = [
+        "sampleId",
+        "mode",
+        "quantize",
+        "gain",
+        "pitch",
+        "reverse",
+        "cutoff",
+        "reverb",
+        "delay",
+      ];
+      if (!audibleKeys.some((key) => key in patch)) return;
+      if (!playingRef.current[current.id] && !queuedRef.current[current.id]) return;
+      const engine = getLaunchpadEngine();
+      const sample = sampleFor(nextPad.sampleId);
+      if (!sample) {
+        engine.stopPad(nextPad.id);
+        return;
+      }
+      if (nextPad.mode === "loop") {
+        engine.stopPad(nextPad.id); // restart so new settings are audible immediately
+        engine.launchPad(nextPad, sample);
+      } else {
+        // hold/oneshot voices can't take live param edits: stop, and re-hit only
+        // when the sound or the mode itself changed
+        engine.stopPad(nextPad.id);
+        if ("sampleId" in patch || "mode" in patch) engine.triggerPad(nextPad, sample);
+      }
+    },
+    [sampleFor],
+  );
+
+  const copyPad = useCallback((index: number) => {
+    const pad = layoutRef.current.pads[index];
+    if (pad) setClipboard(padToPatch(pad));
+  }, []);
+
+  const pastePad = useCallback(
+    (index: number) => {
+      if (clipboard) updatePad(index, clipboard);
+    },
+    [clipboard, updatePad],
+  );
+
+  const clearPad = useCallback(
+    (index: number) => {
+      updatePad(index, { label: "", sampleId: null });
+    },
+    [updatePad],
+  );
+
+  const closeEditor = useCallback(() => setEditingIndex(null), []);
+
+  // ---- transport / fx ----------------------------------------------------
+  const setBpm = useCallback((bpm: number) => {
+    const clamped = Math.min(200, Math.max(60, Math.round(bpm)));
+    try {
+      getLaunchpadEngine().setBpm(clamped);
+    } catch {
+      /* engine not ready; layout still records the choice */
+    }
+    const prev = layoutRef.current;
+    if (prev.bpm === clamped) return;
+    const next: LPLayout = { ...prev, bpm: clamped };
+    layoutRef.current = next;
+    setLayout(next);
+    saveLayout(next);
+  }, []);
+
+  const nudgeBpm = useCallback(
+    (delta: number) => setBpm((layoutRef.current?.bpm ?? 120) + delta),
+    [setBpm],
+  );
+
+  const setFx = useCallback((patch: Partial<LPMasterFx>) => {
+    const engine = getLaunchpadEngine();
+    try {
+      engine.setMasterFx(patch);
+      setMasterFxState({ ...engine.getMasterFx() });
+    } catch {
+      setMasterFxState((prev) => ({ ...prev, ...patch }));
+    }
+  }, []);
+
+  const setMasterVolume = useCallback((volume: number) => {
+    const clamped = Math.min(1.5, Math.max(0, volume));
+    try {
+      getLaunchpadEngine().setMasterVolume(clamped);
+    } catch {
+      /* engine not ready; slider still shows the choice */
+    }
+    setMasterVolumeState(clamped);
+  }, []);
+
+  const panic = useCallback(() => {
+    const engine = getLaunchpadEngine();
+    try {
+      engine.stopAll();
+      engine.setMasterFx({ stutter: false });
+    } catch {
+      /* engine not ready */
+    }
+    playingRef.current = {};
+    setPlaying({});
+    queuedRef.current = {};
+    setQueued({});
+    progressRef.current = {};
+    setProgress({});
+    setMasterFxState(DEFAULT_FX);
+  }, []);
+
+  return {
+    layout,
+    ready,
+    beat,
+    playing,
+    queued,
+    progress,
+    masterFx,
+    editingIndex,
+    clipboard,
+    masterVolume,
+    enableAudio,
+    padDown,
+    padUp,
+    padCancel,
+    tapPad,
+    releasePad,
+    launchScene,
+    releaseScene,
+    sceneActive,
+    updatePad,
+    copyPad,
+    pastePad,
+    clearPad,
+    closeEditor,
+    setBpm,
+    nudgeBpm,
+    setFx,
+    setMasterVolume,
+    panic,
+  };
+}
+
+export type LaunchpadApi = ReturnType<typeof useLaunchpad>;

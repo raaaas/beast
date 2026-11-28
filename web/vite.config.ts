@@ -14,7 +14,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    include: ["tests/**/*.test.{ts,tsx}"],
+    include: ["tests/**/*.test.{ts,tsx}", "src/launchpad/__tests__/**/*.test.ts"],
     server: {
       deps: {
         // Strudel ships ESM + an IIFE "main"; Node would pick the IIFE.
