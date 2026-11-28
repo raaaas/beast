@@ -13,6 +13,7 @@ const EXPECTED_COUNTS: Record<LPCategory, number> = {
   fx: 6,
   vox: 4,
   loops: 4,
+  user: 0,
 };
 
 describe("synth bank completeness", () => {
@@ -24,7 +25,7 @@ describe("synth bank completeness", () => {
     const seen = new Map<LPCategory, number>();
     for (const spec of SYNTH_SPECS) seen.set(spec.category, (seen.get(spec.category) ?? 0) + 1);
     for (const [cat, count] of Object.entries(EXPECTED_COUNTS)) {
-      expect(seen.get(cat as LPCategory)).toBe(count);
+      expect(seen.get(cat as LPCategory) ?? 0).toBe(count);
     }
   });
 

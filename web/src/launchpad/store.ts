@@ -28,6 +28,9 @@ function makePad(
     pitch: 0,
     reverse: false,
     cutoff: 1,
+    filterType: "lp",
+    pan: 0,
+    decay: 0,
     reverb: isLoop ? 0.12 : 0.08,
     delay: isLoop ? 0.08 : 0.05,
     color,
@@ -70,7 +73,7 @@ export function defaultLayout(): LPLayout {
     version: 1,
     bpm: 124,
     pads,
-    masterFx: { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false },
+    masterFx: { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false, gate: false, pan: 0 },
   };
 }
 
@@ -93,7 +96,12 @@ function padFrom(raw: unknown, index: number): LPPad {
   const empty = makePad(index, null, "", "oneshot", "off", categoryColor("kicks"));
   if (typeof raw !== "object" || raw === null) return empty;
   const r = raw as Record<string, unknown>;
-  const sampleId = typeof r.sampleId === "string" && getSample(r.sampleId) ? r.sampleId : null;
+  // user samples may not be re-registered yet when loadLayout() runs (they
+  // restore asynchronously at engine init) — keep their ids anyway
+  const sampleId =
+    typeof r.sampleId === "string" && (r.sampleId.startsWith("user-") || getSample(r.sampleId))
+      ? r.sampleId
+      : null;
   const mode = modeOf(r.mode);
   const quantize = quantizeOf(r.quantize);
   const sample = sampleId ? getSample(sampleId) : undefined;
@@ -109,6 +117,9 @@ function padFrom(raw: unknown, index: number): LPPad {
     pitch: num(r.pitch, 0, -12, 12),
     reverse: r.reverse === true,
     cutoff: num(r.cutoff, 1, 0, 1),
+    filterType: r.filterType === "hp" ? "hp" : "lp", // old layouts migrate to "lp"
+    pan: num(r.pan, 0, -1, 1),
+    decay: num(r.decay, 0, 0, 60),
     reverb: num(r.reverb, 0.08, 0, 1),
     delay: num(r.delay, 0.05, 0, 1),
     color,
@@ -116,7 +127,7 @@ function padFrom(raw: unknown, index: number): LPPad {
 }
 
 function fxFrom(raw: unknown): LPMasterFx {
-  const def: LPMasterFx = { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false };
+  const def: LPMasterFx = { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false, gate: false, pan: 0 };
   if (typeof raw !== "object" || raw === null) return def;
   const r = raw as Record<string, unknown>;
   return {
@@ -125,6 +136,8 @@ function fxFrom(raw: unknown): LPMasterFx {
     delay: num(r.delay, def.delay, 0, 1),
     drive: num(r.drive, def.drive, 0, 1),
     stutter: r.stutter === true,
+    gate: r.gate === true,
+    pan: num(r.pan, def.pan, -1, 1),
   };
 }
 

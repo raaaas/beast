@@ -49,6 +49,16 @@ describe("defaultLayout", () => {
       expect(pad.cutoff).toBe(1);
     }
   });
+
+  it("defaults the new pad/master fields (pan centered, lp, no decay, no gate)", () => {
+    for (const pad of defaultLayout().pads) {
+      expect(pad.pan).toBe(0);
+      expect(pad.filterType).toBe("lp");
+      expect(pad.decay).toBe(0);
+    }
+    expect(defaultLayout().masterFx.pan).toBe(0);
+    expect(defaultLayout().masterFx.gate).toBe(false);
+  });
 });
 
 describe("saveLayout / loadLayout roundtrip", () => {
@@ -101,5 +111,69 @@ describe("saveLayout / loadLayout roundtrip", () => {
     const loaded = loadLayout();
     expect(loaded.pads[0]?.gain).toBe(1.5);
     expect(loaded.pads[0]?.pitch).toBe(-12);
+  });
+
+  it("persists and restores the new pad and master fields", () => {
+    const layout = defaultLayout();
+    layout.pads[5]!.pan = -0.6;
+    layout.pads[5]!.filterType = "hp";
+    layout.pads[5]!.decay = 2.5;
+    layout.pads[6]!.pan = 1;
+    layout.masterFx.pan = 0.4;
+    layout.masterFx.gate = true;
+    saveLayout(layout);
+    const loaded = loadLayout();
+    expect(loaded.pads[5]?.pan).toBe(-0.6);
+    expect(loaded.pads[5]?.filterType).toBe("hp");
+    expect(loaded.pads[5]?.decay).toBe(2.5);
+    expect(loaded.pads[6]?.pan).toBe(1);
+    expect(loaded.masterFx.pan).toBe(0.4);
+    expect(loaded.masterFx.gate).toBe(true);
+  });
+
+  it("migrates old layouts missing the new fields to safe defaults", () => {
+    // simulate a pre-pan/decay/gate save: strip every new field
+    const old = defaultLayout();
+    const stripped = JSON.parse(JSON.stringify(old)) as Record<string, unknown>;
+    stripped.masterFx = { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false };
+    stripped.pads = (stripped.pads as Record<string, unknown>[]).map((p) => {
+      const { pan, filterType, decay, ...rest } = p;
+      void pan;
+      void filterType;
+      void decay;
+      return rest;
+    });
+    localStorage.setItem(KEY, JSON.stringify(stripped));
+    const loaded = loadLayout();
+    for (const pad of loaded.pads) {
+      expect(pad.pan).toBe(0);
+      expect(pad.filterType).toBe("lp");
+      expect(pad.decay).toBe(0);
+    }
+    expect(loaded.masterFx.pan).toBe(0);
+    expect(loaded.masterFx.gate).toBe(false);
+    // pre-existing fields survive the migration
+    expect(loaded.pads[0]?.sampleId).toBe("kickSub");
+    expect(loaded.masterFx.filter).toBe(1);
+  });
+
+  it("keeps user-sample ids even before the engine re-registers them", () => {
+    const layout = defaultLayout();
+    layout.pads[56]!.sampleId = "user-abc123-1";
+    saveLayout(layout);
+    const loaded = loadLayout();
+    expect(loaded.pads[56]?.sampleId).toBe("user-abc123-1");
+  });
+
+  it("clamps the new fields into range", () => {
+    const layout = defaultLayout();
+    layout.pads[0]!.pan = 7;
+    layout.pads[0]!.decay = -3;
+    layout.masterFx.pan = -9;
+    saveLayout(layout);
+    const loaded = loadLayout();
+    expect(loaded.pads[0]?.pan).toBe(1);
+    expect(loaded.pads[0]?.decay).toBe(0);
+    expect(loaded.masterFx.pan).toBe(-1);
   });
 });

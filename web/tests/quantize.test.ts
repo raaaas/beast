@@ -101,6 +101,17 @@ describe("PlaySelection (quantized start/stop)", () => {
     expect(cancelled.sounding).toEqual([offbeat.id]);
   });
 
+  it("tapping any pad replaces the ENTIRE selection, not just its column", () => {
+    // Scene row 1 is playing (8 pads across all columns); tapping a bass pad
+    // must queue a swap that leaves ONLY that pad playing.
+    const scene = settleSelection(launchScene(emptySelection(), project.pads, 1, 9.2), 10);
+    expect(scene.sounding.length).toBe(8);
+    const swapped = tapPad(scene, project.pads.find((pad) => pad.id === "sub-roll")!, project.pads, 10.5);
+    expect(swapped.target).toEqual(["sub-roll"]);
+    const settled = settleSelection(swapped, 11);
+    expect(settled.sounding).toEqual(["sub-roll"]);
+  });
+
   it("launches a whole scene row and marks it active", () => {
     const launched = launchScene(emptySelection(), project.pads, 1, 9.2);
     expect(launched.pending?.atCycle).toBe(10);

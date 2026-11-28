@@ -14,7 +14,16 @@ import type {
   LaunchpadEngineApi,
 } from "./types";
 import { buildSynthBank } from "./synth";
-import { registerSynthBuffers, resolveBuffer } from "./library";
+import {
+  categoryColor,
+  getUserSampleDefs,
+  nextUserSampleId,
+  registerSynthBuffers,
+  registerUserSampleDef,
+  removeUserSampleDef,
+  resolveBuffer,
+} from "./library";
+import { encodeWav, listPersistedSamples, persistUserSample, removePersistedSample } from "./samples";
 
 const TICK_MS = 25;
 const LOOKAHEAD = 0.12; // scheduler lookahead in seconds
@@ -66,6 +75,11 @@ function clamp(v: number, lo: number, hi: number): number {
 /** pad.cutoff 0..1 -> Hz, ~120Hz..18kHz exponential. */
 export function cutoffHz(cutoff: number): number {
   return 120 * Math.pow(150, clamp(cutoff, 0, 1));
+}
+
+/** pad.cutoff 0..1 for highpass pads -> Hz, ~150Hz..12kHz exponential. */
+export function hpCutoffHz(cutoff: number): number {
+  return 150 * Math.pow(80, clamp(cutoff, 0, 1));
 }
 
 /** masterFx.filter 0..1 -> Hz, ~200Hz..18kHz exponential. */
@@ -120,7 +134,12 @@ interface Graph {
   stutterGain: GainNode;
   stutterDepth: GainNode;
   lfo: OscillatorNode;
+  gateGain: GainNode;
+  gateDepth: GainNode;
+  gateLfo: OscillatorNode;
   masterFilter: BiquadFilterNode;
+  /** null when the browser lacks StereoPanner (old Safari) — chain skips it */
+  masterPan: StereoPannerNode | null;
   masterGain: GainNode;
   sendBus: GainNode;
   reverbWet: GainNode;
@@ -152,7 +171,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
   private bpm = 124;
   private t0 = 0;
   private timer: number | null = null;
-  private fx: LPMasterFx = { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false };
+  private fx: LPMasterFx = { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false, gate: false, pan: 0 };
   private volume = 1;
 
   private voices = new Map<string, Set<Voice>>();
@@ -178,6 +197,8 @@ class LaunchpadEngine implements LaunchpadEngineApi {
       if (this.timer !== null) clearInterval(this.timer);
       this.timer = window.setInterval(() => this.tick(), TICK_MS);
       console.info(`[launchpad] engine ready — ${bank.size} samples @ ${this.bpm} bpm`);
+      // restore persisted user samples in the background (never blocks readiness)
+      void this.restoreUserSamples();
     } catch {
       // no WebAudio (or blocked): stay not-ready and silent, never throw
       this.ctx = null;
@@ -198,6 +219,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
       const now = ctx.currentTime;
       g.delayNode.delayTime.setTargetAtTime(secondsPerBeat(this.bpm) * 0.75, now, 0.05);
       g.lfo.frequency.setTargetAtTime((this.bpm / 60) * 2, now, 0.05);
+      g.gateLfo.frequency.setTargetAtTime((this.bpm / 60) * 4, now, 0.05);
     } catch {
       // ignore
     }
@@ -306,6 +328,12 @@ class LaunchpadEngine implements LaunchpadEngineApi {
       if (patch.stutter !== undefined) {
         this.setStutter(patch.stutter, now);
       }
+      if (patch.gate !== undefined) {
+        this.setGate(patch.gate, now);
+      }
+      if (patch.pan !== undefined && g.masterPan) {
+        g.masterPan.pan.setTargetAtTime(clamp(patch.pan, -1, 1), now, 0.02);
+      }
     } catch {
       // fx node ops must never reach the UI
     }
@@ -384,25 +412,77 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     }
   }
 
+  // -- user samples ----------------------------------------------------------
+
+  registerUserSample(name: string, buffer: AudioBuffer): LPSampleDef {
+    const id = nextUserSampleId();
+    const def: LPSampleDef = {
+      id,
+      name: (name || "USER SOUND").toUpperCase().slice(0, 24),
+      category: "user",
+      duration: buffer.duration,
+      color: categoryColor("user"),
+      source: "pack",
+    };
+    registerUserSampleDef(def, buffer);
+    // persist as WAV — decodeAudioData round-trips it on the next init
+    try {
+      const wav = encodeWav(buffer);
+      void persistUserSample(id, wav, { name: def.name, duration: def.duration }).catch((e) =>
+        console.warn("[launchpad] persist user sample failed", e),
+      );
+    } catch (e) {
+      console.warn("[launchpad] encode user sample failed", e);
+    }
+    return def;
+  }
+
+  deleteUserSample(id: string): void {
+    removeUserSampleDef(id);
+    void removePersistedSample(id).catch((e) => console.warn("[launchpad] remove user sample failed", e));
+  }
+
+  userSamples(): LPSampleDef[] {
+    return getUserSampleDefs();
+  }
+
   // -- internals -------------------------------------------------------------
 
   private buildGraph(ctx: AudioContext): Graph {
-    // dry: padsBus -> drive -> stutter gate -> masterFilter -> masterGain -> out
+    // dry: padsBus -> drive -> stutter gate -> gate FX -> masterFilter
+    //      -> masterPan -> masterGain -> out
     const padsBus = ctx.createGain();
     const shaper = ctx.createWaveShaper();
     shaper.curve = driveCurve(this.fx.drive);
     const stutterGain = ctx.createGain();
     stutterGain.gain.value = 1;
+    const gateGain = ctx.createGain();
+    gateGain.gain.value = 1;
     const masterFilter = ctx.createBiquadFilter();
     masterFilter.type = "lowpass";
     masterFilter.frequency.value = masterFilterHz(this.fx.filter);
     masterFilter.Q.value = 0.5;
+    let masterPan: StereoPannerNode | null = null;
+    if (typeof ctx.createStereoPanner === "function") {
+      try {
+        masterPan = ctx.createStereoPanner();
+        masterPan.pan.value = clamp(this.fx.pan, -1, 1);
+      } catch {
+        masterPan = null; // very old Safari — stay silent, stay mono
+      }
+    }
     const masterGain = ctx.createGain();
     masterGain.gain.value = 0.9;
     padsBus.connect(shaper);
     shaper.connect(stutterGain);
-    stutterGain.connect(masterFilter);
-    masterFilter.connect(masterGain);
+    stutterGain.connect(gateGain);
+    gateGain.connect(masterFilter);
+    if (masterPan) {
+      masterFilter.connect(masterPan);
+      masterPan.connect(masterGain);
+    } else {
+      masterFilter.connect(masterGain);
+    }
     masterGain.connect(ctx.destination);
 
     // sends: per-voice sends -> sendBus -> reverb/delay wet -> masterGain
@@ -437,13 +517,28 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     stutterDepth.connect(stutterGain.gain);
     lfo.start();
 
+    // gate FX = same trick at 1/4 beat — its own LFO+depth pair so stutter
+    // and gate stay independent (both engaged just multiply)
+    const gateLfo = ctx.createOscillator();
+    gateLfo.type = "square";
+    gateLfo.frequency.value = (this.bpm / 60) * 4;
+    const gateDepth = ctx.createGain();
+    gateDepth.gain.value = 0; // disengaged
+    gateLfo.connect(gateDepth);
+    gateDepth.connect(gateGain.gain);
+    gateLfo.start();
+
     return {
       padsBus,
       shaper,
       stutterGain,
       stutterDepth,
       lfo,
+      gateGain,
+      gateDepth,
+      gateLfo,
       masterFilter,
+      masterPan,
       masterGain,
       sendBus,
       reverbWet,
@@ -458,6 +553,14 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     // engaged: gain base 0.5 with ±0.5 LFO => hard 0..1 gate at 1/8 beat
     g.stutterDepth.gain.setTargetAtTime(on ? 0.5 : 0, now, 0.005);
     g.stutterGain.gain.setTargetAtTime(on ? 0.5 : 1, now, 0.005);
+  }
+
+  private setGate(on: boolean, now: number): void {
+    const g = this.g;
+    if (!g) return;
+    // same shape as stutter, quarter-beat rate: base 0.5 ± 0.5 => hard 0..1
+    g.gateDepth.gain.setTargetAtTime(on ? 0.5 : 0, now, 0.005);
+    g.gateGain.gain.setTargetAtTime(on ? 0.5 : 1, now, 0.005);
   }
 
   /** resolve the sample's buffer, reversing (and caching) when asked */
@@ -489,17 +592,35 @@ class LaunchpadEngine implements LaunchpadEngineApi {
       src.playbackRate.value = rate;
       src.loop = loop;
 
+      const isHp = pad.filterType === "hp";
       const filt = ctx.createBiquadFilter();
-      filt.type = "lowpass";
-      filt.frequency.value = cutoffHz(pad.cutoff);
+      filt.type = isHp ? "highpass" : "lowpass";
+      filt.frequency.value = isHp ? hpCutoffHz(pad.cutoff) : cutoffHz(pad.cutoff);
       filt.Q.value = 0.5;
+
+      // stereo position (skip silently where StereoPanner is missing)
+      let pan: StereoPannerNode | null = null;
+      if (typeof ctx.createStereoPanner === "function") {
+        try {
+          pan = ctx.createStereoPanner();
+          pan.pan.value = clamp(pad.pan, -1, 1);
+        } catch {
+          pan = null;
+        }
+      }
 
       const out = ctx.createGain();
       out.gain.setValueAtTime(0, at);
       out.gain.linearRampToValueAtTime(clamp(pad.gain, 0, 1.5), at + 0.012);
+      // per-pad decay/choke: fade out over `decay` seconds, then hard-stop
+      if (pad.decay > 0) {
+        out.gain.setTargetAtTime(0, at + 0.012, Math.max(0.001, pad.decay / 4));
+        src.stop(at + pad.decay * 2);
+      }
 
       src.connect(filt);
-      filt.connect(out);
+      filt.connect(pan ?? out);
+      if (pan) pan.connect(out);
       out.connect(g.padsBus);
       // per-pad sends
       if (pad.reverb > 0.001) {
@@ -616,6 +737,36 @@ class LaunchpadEngine implements LaunchpadEngineApi {
       fn();
     } catch {
       // a bad listener must not kill the scheduler
+    }
+  }
+
+  /** decode persisted user samples back into the library (best-effort) */
+  private async restoreUserSamples(): Promise<void> {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    try {
+      const records = await listPersistedSamples();
+      for (const rec of records) {
+        try {
+          // decodeAudioData detaches the buffer — hand it a copy
+          const buf = await ctx.decodeAudioData(rec.blob.slice(0));
+          registerUserSampleDef(
+            {
+              id: rec.id,
+              name: rec.name,
+              category: "user",
+              duration: buf.duration,
+              color: categoryColor("user"),
+              source: "pack",
+            },
+            buf,
+          );
+        } catch (e) {
+          console.warn("[launchpad] restore user sample failed", rec.id, e);
+        }
+      }
+    } catch (e) {
+      console.warn("[launchpad] restore user samples failed", e);
     }
   }
 }

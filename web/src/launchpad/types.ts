@@ -4,6 +4,8 @@
 
 export type LPMode = "loop" | "oneshot" | "hold";
 export type LPQuantize = "bar" | "half" | "beat" | "off";
+/** per-pad filter shape: lp = classic dark sweep, hp = opening sweep */
+export type LPFilterType = "lp" | "hp";
 export type LPCategory =
   | "kicks"
   | "snares"
@@ -13,7 +15,9 @@ export type LPCategory =
   | "melodic"
   | "fx"
   | "vox"
-  | "loops";
+  | "loops"
+  /** user-imported sounds (engine.registerUserSample) */
+  | "user";
 
 /** A sound in the library. Every sample is either synthesized in-browser (always available, no network) or imported from a pack. */
 export interface LPSampleDef {
@@ -47,6 +51,12 @@ export interface LPPad {
   reverse: boolean;
   /** 0..1 — 1 = wide open, 0 = darkest (~120Hz) */
   cutoff: number;
+  /** filter shape the cutoff knob drives (default "lp") */
+  filterType: LPFilterType;
+  /** -1..1 stereo position, 0 = center */
+  pan: number;
+  /** seconds — 0 = ring forever (no gate); > 0 chokes the voice after `decay` s */
+  decay: number;
   /** 0..1 reverb send */
   reverb: number;
   /** 0..1 delay send */
@@ -64,8 +74,12 @@ export interface LPMasterFx {
   delay: number;
   /** 0..1 waveshaper drive */
   drive: number;
-  /** stutter engaged (held by an FX touchpad) */
+  /** stutter engaged (held by an FX touchpad) — hard gate at 1/8-beat rate */
   stutter: boolean;
+  /** volume gate FX — hard gate at 1/4-beat rate, independent of stutter */
+  gate: boolean;
+  /** -1..1 master stereo position, 0 = center */
+  pan: number;
 }
 
 export interface LPLayout {
@@ -115,4 +129,10 @@ export interface LaunchpadEngineApi {
   resume(): Promise<void>;
   /** audition any sample immediately (library browser preview) */
   preview(sample: LPSampleDef, gain?: number): void;
+  /** add a user-imported sample: registers it in the library, persists it, returns its def */
+  registerUserSample(name: string, buffer: AudioBuffer): LPSampleDef;
+  /** remove a user sample (library + persisted copy) */
+  deleteUserSample(id: string): void;
+  /** the user-imported samples currently registered */
+  userSamples(): LPSampleDef[];
 }

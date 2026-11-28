@@ -27,6 +27,9 @@ function fmtDuration(seconds: number): string {
 export function PadEditor({
   pad,
   clipboard,
+  userSamples,
+  onImport,
+  onDeleteUserSample,
   onUpdate,
   onCopy,
   onPaste,
@@ -35,6 +38,10 @@ export function PadEditor({
 }: {
   pad: LPPad;
   clipboard: Partial<LPPad> | null;
+  /** samples the user imported (MY SOUNDS) */
+  userSamples: LPSampleDef[];
+  onImport: (files: File[]) => Promise<{ imported: number; failed: number }>;
+  onDeleteUserSample: (id: string) => void;
   onUpdate: (patch: Partial<LPPad>) => void;
   onCopy: () => void;
   onPaste: () => void;
@@ -46,6 +53,12 @@ export function PadEditor({
   const [search, setSearch] = useState("");
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef(0);
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const errorTimer = useRef(0);
+
+  const userIds = useMemo(() => new Set(userSamples.map((sample) => sample.id)), [userSamples]);
 
   const assigned = useMemo<LPSampleDef | null>(() => {
     if (!pad.sampleId) return null;
@@ -57,13 +70,18 @@ export function PadEditor({
   }, [pad.sampleId]);
 
   const samples = useMemo(() => {
+    // user samples may also live in the engine's library — merge + dedupe by id
+    const pool = category === "user" ? userSamples : [...library];
+    for (const sample of userSamples) {
+      if (category !== "user" && !pool.some((existing) => existing.id === sample.id)) pool.push(sample);
+    }
     const needle = search.trim().toLowerCase();
-    return library.filter(
+    return pool.filter(
       (sample) =>
         (category === "all" || sample.category === category) &&
         (needle === "" || sample.name.toLowerCase().includes(needle)),
     );
-  }, [library, category, search]);
+  }, [library, userSamples, category, search]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -73,7 +91,10 @@ export function PadEditor({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
+  useEffect(() => () => {
+    window.clearTimeout(copiedTimer.current);
+    window.clearTimeout(errorTimer.current);
+  }, []);
 
   function chooseSample(sample: LPSampleDef) {
     void getLaunchpadEngine().preview(sample); // audition + assign in one tap
@@ -82,6 +103,34 @@ export function PadEditor({
       color: sample.color,
       label: sample.name.slice(0, 10).toUpperCase(),
     });
+  }
+
+  function flashError(message: string) {
+    setImportError(message);
+    window.clearTimeout(errorTimer.current);
+    errorTimer.current = window.setTimeout(() => setImportError(null), 2600);
+  }
+
+  async function handleImport(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setImporting(true);
+    try {
+      const result = await onImport(Array.from(files));
+      if (result.failed > 0) {
+        flashError(`${result.failed} FILE${result.failed === 1 ? "" : "S"} FAILED TO IMPORT`);
+      }
+    } catch {
+      flashError("IMPORT FAILED"); // never let a bad file crash the editor
+    } finally {
+      setImporting(false);
+      if (fileInput.current) fileInput.current.value = ""; // allow re-picking the same file
+    }
+  }
+
+  function deleteUserSample(sample: LPSampleDef) {
+    if (!window.confirm(`Delete "${sample.name}" from MY SOUNDS?`)) return;
+    if (pad.sampleId === sample.id) onUpdate({ sampleId: null, label: "" });
+    onDeleteUserSample(sample.id);
   }
 
   function unassign() {
@@ -134,7 +183,7 @@ export function PadEditor({
               >
                 ALL
               </button>
-              {CATEGORIES.map((cat) => (
+              {CATEGORIES.filter((cat) => cat.id !== "user").map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
@@ -145,6 +194,14 @@ export function PadEditor({
                   {cat.label}
                 </button>
               ))}
+              <button
+                type="button"
+                class="lp-cat"
+                data-active={category === "user" ? "true" : undefined}
+                onClick={() => setCategory("user")}
+              >
+                MY SOUNDS
+              </button>
             </div>
             <div class="lp-search">
               <input
@@ -155,6 +212,33 @@ export function PadEditor({
                 aria-label="Search samples"
               />
             </div>
+            {category === "user" ? (
+              <div class="lp-import">
+                <input
+                  ref={fileInput}
+                  type="file"
+                  multiple
+                  accept="audio/*"
+                  class="lp-import-input"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(event) => void handleImport(event.currentTarget.files)}
+                />
+                <button
+                  type="button"
+                  class="lp-abtn"
+                  disabled={importing}
+                  onClick={() => fileInput.current?.click()}
+                >
+                  {importing ? "IMPORTING…" : "+ IMPORT AUDIO"}
+                </button>
+                {importError ? (
+                  <div class="lp-import-error" role="alert">
+                    {importError}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             <div class="lp-list">
               {assigned ? (
                 <button
@@ -170,25 +254,43 @@ export function PadEditor({
               ) : null}
               {samples.map((sample) => {
                 const isAssigned = pad.sampleId === sample.id;
+                const isUser = userIds.has(sample.id);
                 return (
-                  <button
+                  <div
                     key={sample.id}
-                    type="button"
-                    class="lp-item"
-                    data-assigned={isAssigned ? "true" : undefined}
-                    style={`--item-color:${sample.color}`}
-                    onClick={() => chooseSample(sample)}
+                    class="lp-item-row"
+                    data-user={isUser ? "true" : undefined}
                   >
-                    <span class="lp-item-name">
-                      {isAssigned ? "▶ " : ""}
-                      {sample.name}
-                    </span>
-                    <span class="lp-item-meta">{fmtDuration(sample.duration)}</span>
-                  </button>
+                    <button
+                      type="button"
+                      class="lp-item"
+                      data-assigned={isAssigned ? "true" : undefined}
+                      style={`--item-color:${sample.color}`}
+                      onClick={() => chooseSample(sample)}
+                    >
+                      <span class="lp-item-name">
+                        {isAssigned ? "▶ " : ""}
+                        {sample.name}
+                      </span>
+                      <span class="lp-item-meta">{fmtDuration(sample.duration)}</span>
+                    </button>
+                    {isUser ? (
+                      <button
+                        type="button"
+                        class="lp-item-del"
+                        aria-label={`Delete ${sample.name}`}
+                        onClick={() => deleteUserSample(sample)}
+                      >
+                        ×
+                      </button>
+                    ) : null}
+                  </div>
                 );
               })}
               {samples.length === 0 ? (
-                <div class="lp-item-name px-1 py-3 text-on-surface-dim">NO MATCHES</div>
+                <div class="lp-item-name px-1 py-3 text-on-surface-dim">
+                  {category === "user" && !importing ? "NO SOUNDS YET — IMPORT AUDIO" : "NO MATCHES"}
+                </div>
               ) : null}
             </div>
           </div>
@@ -281,6 +383,28 @@ export function PadEditor({
 
             <div class="lp-field">
               <div class="lp-field-head">
+                <span>PAN</span>
+                <output>
+                  {pad.pan === 0 ? "C" : pad.pan < 0 ? `L ${Math.round(-pad.pan * 100)}` : `R ${Math.round(pad.pan * 100)}`}
+                </output>
+              </div>
+              <input
+                type="range"
+                min={-1}
+                max={1}
+                step={0.01}
+                value={pad.pan}
+                onInput={(event) => onUpdate({ pan: num(event.currentTarget.value) })}
+                aria-label="Pad pan"
+              />
+              <div class="lp-field-scale" aria-hidden="true">
+                <span>L</span>
+                <span>R</span>
+              </div>
+            </div>
+
+            <div class="lp-field">
+              <div class="lp-field-head">
                 <span>CUTOFF</span>
                 <output>{Math.round(pad.cutoff * 100)}%</output>
               </div>
@@ -292,6 +416,38 @@ export function PadEditor({
                 value={pad.cutoff}
                 onInput={(event) => onUpdate({ cutoff: num(event.currentTarget.value) })}
                 aria-label="Pad filter cutoff"
+              />
+              <div class="lp-seg" aria-label="Filter type">
+                <button
+                  type="button"
+                  data-active={pad.filterType !== "hp" ? "true" : undefined}
+                  onClick={() => onUpdate({ filterType: "lp" })}
+                >
+                  LOWPASS
+                </button>
+                <button
+                  type="button"
+                  data-active={pad.filterType === "hp" ? "true" : undefined}
+                  onClick={() => onUpdate({ filterType: "hp" })}
+                >
+                  HIGHPASS
+                </button>
+              </div>
+            </div>
+
+            <div class="lp-field">
+              <div class="lp-field-head">
+                <span>DECAY</span>
+                <output>{pad.decay <= 0 ? "OFF" : `${pad.decay.toFixed(2)}s`}</output>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={4}
+                step={0.05}
+                value={pad.decay}
+                onInput={(event) => onUpdate({ decay: num(event.currentTarget.value) })}
+                aria-label="Pad decay gate in seconds, zero is off"
               />
             </div>
 

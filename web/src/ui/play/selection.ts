@@ -27,13 +27,14 @@ export function emptySelection(): PlaySelection {
 }
 
 /**
- * Tap a pad. Only one pad per column plays (exclusive columns, spec section 4).
+ * Tap a pad. SINGLE-SELECTION: the tapped pad becomes the only pad that plays —
+ * everything else (any column, any row) stops at the same quantize boundary.
  * Tapping the pad that is already queued cancels the queued change.
  */
 export function tapPad(
   selection: PlaySelection,
   pad: Pad,
-  pads: readonly Pad[],
+  _pads: readonly Pad[],
   nowCycle: number,
 ): PlaySelection {
   const inTarget = selection.target.includes(pad.id);
@@ -49,11 +50,9 @@ export function tapPad(
     return { ...selection, target: selection.sounding, pending: null };
   }
   if (!inTarget) {
-    const sameColumn = new Set(pads.filter((p) => p.col === pad.col).map((p) => p.id));
-    const target = [...selection.target.filter((id) => !sameColumn.has(id)), pad.id];
     return {
       ...selection,
-      target,
+      target: [pad.id],
       pending: { padId: pad.id, action: "start", atCycle: nextQuantizeCycle(nowCycle, pad.quantize) },
     };
   }

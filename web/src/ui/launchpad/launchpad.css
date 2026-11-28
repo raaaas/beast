@@ -1,5 +1,15 @@
 /* Launchpad screen styles. Colors/spacing come from tokens.css variables. */
 
+/* Pad-state recipes — tune the whole grid's look from these four lines.
+   Idle = dim-but-saturated launchpad static state, queued = brighter + pulse,
+   playing = full-brightness fill + glow. */
+.lp-view {
+  --lp-idle-base: #0b0d12; /* dark base the pad color mixes over */
+  --lp-idle-mix: 50%; /* pad color share in the idle fill */
+  --lp-idle-border: 70%; /* pad color share in the idle border */
+  --lp-queued-mix: 75%; /* pad color share when queued */
+}
+
 .lp-view {
   position: relative;
   display: flex;
@@ -150,13 +160,14 @@
   align-items: center;
   justify-content: center;
   min-height: 0;
-  border: 1px solid var(--color-outline);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
   border-radius: 4px;
-  background: var(--color-surface-raised);
-  color: var(--color-on-surface-dim);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--lp-idle-base));
+  color: #f2f3f8;
   font-family: var(--font-label);
   font-size: 13px;
   font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -190,11 +201,12 @@
   min-height: 0;
   overflow: hidden;
   padding: 5px 6px;
-  border: 1px solid var(--color-outline);
+  border: 1px solid color-mix(in srgb, var(--pad-color) var(--lp-idle-border), transparent);
   border-radius: 4px;
-  background: color-mix(in srgb, var(--pad-color) 7%, var(--color-surface-raised));
-  color: var(--color-on-surface-dim);
+  background: color-mix(in srgb, var(--pad-color) var(--lp-idle-mix), var(--lp-idle-base));
+  color: #f2f3f8;
   text-align: left;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -206,7 +218,8 @@
 }
 
 .lp-pad:hover {
-  border-color: color-mix(in srgb, var(--pad-color) 60%, var(--color-outline));
+  border-color: var(--pad-color);
+  background: color-mix(in srgb, var(--pad-color) 62%, var(--lp-idle-base));
 }
 
 .lp-pad:active {
@@ -215,23 +228,24 @@
 
 .lp-pad[data-state="queued"] {
   border: 2px solid var(--pad-color);
-  background: color-mix(in srgb, var(--pad-color) 20%, var(--color-surface-raised));
-  color: var(--pad-color);
+  background: color-mix(in srgb, var(--pad-color) var(--lp-queued-mix), var(--lp-idle-base));
+  color: #ffffff;
   animation: lp-queued-blink 480ms ease-in-out infinite;
 }
 
 .lp-pad[data-state="playing"] {
   border-color: var(--pad-color);
-  background: color-mix(in srgb, var(--pad-color) 85%, #000);
-  color: var(--color-background);
+  background: var(--pad-color);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   box-shadow:
     0 0 20px color-mix(in srgb, var(--pad-color) 55%, transparent),
-    inset 0 0 14px color-mix(in srgb, var(--pad-color) 40%, transparent);
+    inset 0 0 14px color-mix(in srgb, #ffffff 22%, transparent);
 }
 
 .lp-pad[data-empty="true"] {
-  border-style: dashed;
-  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--pad-color) 45%, transparent);
+  background: color-mix(in srgb, var(--pad-color) 14%, var(--lp-idle-base));
 }
 
 .lp-pad-label {
@@ -265,7 +279,7 @@
   bottom: 0;
   left: 0;
   height: 3px;
-  background: color-mix(in srgb, var(--color-background) 45%, transparent);
+  background: rgba(0, 0, 0, 0.4);
   opacity: 0;
   transition: opacity 120ms ease-out;
 }
@@ -277,7 +291,8 @@
 .lp-pad-progress > span {
   display: block;
   height: 100%;
-  background: var(--color-background);
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
 }
 
 @keyframes lp-queued-blink {
@@ -309,10 +324,11 @@
   min-width: 0;
   height: 68px;
   overflow: hidden;
-  border: 1px solid var(--color-outline);
+  border: 1px solid color-mix(in srgb, var(--fx-color) 55%, transparent);
   border-radius: 4px;
-  background: var(--color-surface-raised);
-  color: var(--color-on-surface-dim);
+  background: color-mix(in srgb, var(--fx-color) 16%, var(--lp-idle-base));
+  color: #f2f3f8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -338,7 +354,7 @@
 
 .lp-fx-fill {
   position: absolute;
-  background: color-mix(in srgb, var(--fx-color) 40%, transparent);
+  background: color-mix(in srgb, var(--fx-color) 70%, transparent);
   pointer-events: none;
 }
 
@@ -351,6 +367,24 @@
 }
 
 .lp-fx[data-latched="true"] {
+  border-color: var(--fx-color);
+  color: var(--fx-color);
+}
+
+/* DOUBLE — tap-toggle pad, visually distinct from drag/hold pads */
+.lp-fx[data-kind="tap"] {
+  border-style: dashed;
+}
+
+.lp-fx[data-kind="tap"][data-pressed="true"] {
+  border-style: solid;
+  border-color: var(--fx-color);
+  background: color-mix(in srgb, var(--fx-color) 22%, var(--color-surface-raised));
+  color: var(--fx-color);
+}
+
+/* hold pads light up while the finger is down */
+.lp-fx[data-kind="hold"][data-pressed="true"] {
   border-color: var(--fx-color);
   color: var(--fx-color);
 }
@@ -626,6 +660,68 @@
   color: var(--color-on-surface-dim);
 }
 
+/* MY SOUNDS rows: sample button + delete × */
+.lp-item-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.lp-item-row .lp-item {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.lp-item-del {
+  flex: none;
+  width: 34px;
+  border: 1px solid var(--color-outline);
+  border-radius: 4px;
+  background: var(--color-surface-raised);
+  color: var(--color-on-surface-dim);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.lp-item-del:hover {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+/* import row in the MY SOUNDS tab */
+.lp-import {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 8px;
+}
+
+.lp-import .lp-abtn {
+  padding: 8px 12px;
+}
+
+.lp-import-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.lp-import-error {
+  font-family: var(--font-label);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-danger);
+}
+
 .lp-settings {
   display: flex;
   min-height: 0;
@@ -675,6 +771,17 @@
 .lp-field input[type="range"] {
   width: 100%;
   accent-color: var(--color-primary);
+}
+
+/* L / R scale under the PAN slider */
+.lp-field-scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-label);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--color-on-surface-dim);
 }
 
 .lp-seg {

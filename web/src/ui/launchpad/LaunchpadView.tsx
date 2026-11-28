@@ -91,13 +91,22 @@ export function LaunchpadView() {
       </div>
 
       {/* ---- fx strip ---- */}
-      <FxBar fx={lp.masterFx} onFx={lp.setFx} onPanic={lp.panic} />
+      <FxBar
+        fx={lp.masterFx}
+        onFx={lp.setFx}
+        onPanic={lp.panic}
+        bpm={layout.bpm}
+        onBpm={lp.setBpm}
+      />
 
       {/* ---- pad editor ---- */}
       {editingPad ? (
         <PadEditor
           pad={editingPad}
           clipboard={lp.clipboard}
+          userSamples={lp.userSamples}
+          onImport={lp.importUserSamples}
+          onDeleteUserSample={lp.removeUserSample}
           onUpdate={(patch) => lp.updatePad(editingPad.index, patch)}
           onCopy={() => lp.copyPad(editingPad.index)}
           onPaste={() => lp.pastePad(editingPad.index)}

@@ -11,7 +11,15 @@ export type PadVisualState = "idle" | "queued" | "playing";
 const LONG_PRESS_MS = 500;
 const ONESHOT_ACTIVE_GRACE_MS = 600;
 
-const DEFAULT_FX: LPMasterFx = { filter: 1, reverb: 0, delay: 0, drive: 0, stutter: false };
+const DEFAULT_FX: LPMasterFx = {
+  filter: 1,
+  reverb: 0,
+  delay: 0,
+  drive: 0,
+  stutter: false,
+  pan: 0,
+  gate: false,
+};
 const DEFAULT_VOLUME = 0.9; // engine's masterGain default
 
 /** Settings copied by COPY PAD (everything that makes a pad sound/look the way it does). */
@@ -27,6 +35,9 @@ function padToPatch(pad: LPPad): Partial<LPPad> {
     cutoff: pad.cutoff,
     reverb: pad.reverb,
     delay: pad.delay,
+    pan: pad.pan,
+    filterType: pad.filterType,
+    decay: pad.decay,
     color: pad.color,
   };
 }
@@ -39,10 +50,31 @@ interface PressEntry {
 
 function loadLayoutSafe(): LPLayout {
   try {
-    return loadLayout();
+    return normalizeLayout(loadLayout());
   } catch {
     return defaultLayout();
   }
+}
+
+/** Fill in fields the persistence layer may not know about yet (pan/filterType/decay, master pan/gate). */
+function normalizeLayout(layout: LPLayout): LPLayout {
+  let changed = false;
+  const pads = layout.pads.map((pad) => {
+    const patch: Partial<LPPad> = {};
+    if (pad.pan === undefined) (patch as { pan: number }).pan = 0;
+    if (pad.filterType === undefined) (patch as { filterType: "lp" | "hp" }).filterType = "lp";
+    if (pad.decay === undefined) (patch as { decay: number }).decay = 0;
+    if (Object.keys(patch).length === 0) return pad;
+    changed = true;
+    return { ...pad, ...patch };
+  });
+  const masterFx: LPMasterFx = {
+    ...layout.masterFx,
+    pan: layout.masterFx.pan ?? 0,
+    gate: layout.masterFx.gate ?? false,
+  };
+  if (!changed && masterFx === layout.masterFx) return layout;
+  return { ...layout, pads: changed ? pads : layout.pads, masterFx };
 }
 
 export function useLaunchpad() {
@@ -333,8 +365,11 @@ export function useLaunchpad() {
         "pitch",
         "reverse",
         "cutoff",
+        "filterType",
+        "decay",
         "reverb",
         "delay",
+        "pan",
       ];
       if (!audibleKeys.some((key) => key in patch)) return;
       if (!playingRef.current[current.id] && !queuedRef.current[current.id]) return;
@@ -423,7 +458,7 @@ export function useLaunchpad() {
     const engine = getLaunchpadEngine();
     try {
       engine.stopAll();
-      engine.setMasterFx({ stutter: false });
+      engine.setMasterFx({ stutter: false, gate: false });
     } catch {
       /* engine not ready */
     }
@@ -435,6 +470,64 @@ export function useLaunchpad() {
     setProgress({});
     setMasterFxState(DEFAULT_FX);
   }, []);
+
+  // ---- MY SOUNDS (user-imported samples) ---------------------------------
+  const [userSamples, setUserSamples] = useState<LPSampleDef[]>([]);
+
+  const refreshUserSamples = useCallback(() => {
+    try {
+      setUserSamples(getLaunchpadEngine().userSamples());
+    } catch {
+      setUserSamples([]); // engine not ready / API not landed yet
+    }
+  }, []);
+
+  // refresh whenever the pad editor opens
+  useEffect(() => {
+    if (editingIndex !== null) refreshUserSamples();
+  }, [editingIndex, refreshUserSamples]);
+
+  /** Decode audio files off the main engine ctx and register them as MY SOUNDS. Never throws. */
+  const importUserSamples = useCallback(
+    async (files: File[]): Promise<{ imported: number; failed: number }> => {
+      const usable = files.filter((file) => file.size > 0);
+      if (usable.length === 0) return { imported: 0, failed: files.length };
+      let imported = 0;
+      let failed = 0;
+      const ctx = new AudioContext(); // temporary decode ctx; AudioBuffers are context-independent
+      try {
+        const engine = getLaunchpadEngine();
+        for (const file of usable) {
+          try {
+            const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+            engine.registerUserSample(file.name.replace(/\.[^.]+$/, ""), buffer);
+            imported++;
+          } catch {
+            failed++; // undecodable file — skip it, keep importing the rest
+          }
+        }
+      } catch {
+        failed += usable.length - imported; // engine not ready / API missing
+      } finally {
+        void ctx.close();
+      }
+      refreshUserSamples();
+      return { imported, failed };
+    },
+    [refreshUserSamples],
+  );
+
+  const removeUserSample = useCallback(
+    (id: string) => {
+      try {
+        getLaunchpadEngine().deleteUserSample(id);
+      } catch {
+        /* engine not ready */
+      }
+      refreshUserSamples();
+    },
+    [refreshUserSamples],
+  );
 
   return {
     layout,
@@ -466,6 +559,9 @@ export function useLaunchpad() {
     setFx,
     setMasterVolume,
     panic,
+    userSamples,
+    importUserSamples,
+    removeUserSample,
   };
 }
 
