@@ -463,31 +463,20 @@
   z-index: 40;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--color-background) 82%, transparent);
-  backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--color-background) 88%, transparent);
 }
 
 .lp-gate-btn {
   padding: 20px 36px;
   border: 2px solid var(--color-primary);
   border-radius: 4px;
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
   color: var(--color-primary);
   font-family: var(--font-label);
   font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.16em;
-  animation: lp-gate-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes lp-gate-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-  50% {
-    box-shadow: 0 0 32px rgba(182, 255, 59, 0.45);
-  }
+  box-shadow: 0 0 24px rgba(182, 255, 59, 0.25);
 }
 
 /* ---- pad editor ------------------------------------------------------------ */
@@ -498,8 +487,7 @@
   z-index: 50;
   display: flex;
   padding: 12px;
-  background: color-mix(in srgb, var(--color-background) 88%, transparent);
-  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--color-background) 92%, transparent);
 }
 
 .lp-editor-sheet {

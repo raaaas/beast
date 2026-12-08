@@ -17,18 +17,17 @@ export function ModelPanel({
 }) {
   const set = (patch: Partial<AiModelSettings>) => onChange({ ...settings, ...patch });
   const providers: AiModelSettings["provider"][] = isNativeBridgeAvailable()
-    ? ["mock", "openai", "native"]
-    : ["mock", "openai"];
+    ? ["gemini", "mock", "native"]
+    : ["gemini", "mock"];
+
   return (
-    <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-2.5">
       <div class="flex items-center justify-between border-b border-outline pb-2">
-        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">MODEL</span>
-        <span
-          class={`rounded-full border px-2 py-0.5 font-label text-[12px] uppercase ${
-            info.ready ? "border-primary/40 text-primary" : "border-danger/50 text-danger"
-          }`}
-        >
-          {info.ready ? "READY" : "OFFLINE"}
+        <span class="font-label text-[12px] uppercase tracking-wider text-on-surface-dim">
+          AI ENGINE
+        </span>
+        <span class="font-mono text-[11px] uppercase text-primary">
+          {settings.provider === "gemini" ? "SERVER PROXY" : settings.provider.toUpperCase()}
         </span>
       </div>
 
@@ -38,90 +37,56 @@ export function ModelPanel({
             key={provider}
             type="button"
             aria-pressed={settings.provider === provider}
-            class={`h-8 rounded-sm border font-label text-[12px] uppercase ${
+            class={`h-8 rounded-sm border font-label text-[11px] font-semibold uppercase tracking-wider ${
               settings.provider === provider
                 ? "border-primary bg-primary/15 text-primary"
-                : "border-outline bg-surface-raised text-on-surface-dim"
+                : "border-outline bg-surface-raised text-on-surface-dim hover:text-on-surface"
             }`}
             onClick={() => set({ provider })}
           >
-            {provider === "mock" ? "MOCK" : provider === "openai" ? "OPENAI" : "NATIVE"}
+            {provider === "gemini" ? "GEMINI" : provider === "mock" ? "OFFLINE" : "NATIVE"}
           </button>
         ))}
       </div>
 
-      <div class="truncate font-code text-[12px] text-on-surface-dim">{info.name}</div>
+      <div class="truncate font-mono text-[11px] text-on-surface-dim">{info.name}</div>
+
+      {settings.provider === "gemini" ? (
+        <p class="rounded-sm border border-outline/70 bg-background/70 px-2.5 py-2 text-[11px] leading-4 text-on-surface-dim">
+          Powered by server-side Gemini audio &amp; pattern analysis. API credentials stay on the server.
+        </p>
+      ) : null}
 
       {settings.provider === "native" ? (
-        <div class="flex flex-col gap-1.5">
-          <label class="flex flex-col gap-0.5">
-            <span class="font-label text-[12px] uppercase text-on-surface-dim">MLX MODEL ID</span>
-            <input
-              type="text"
-              value={settings.nativeModel ?? "LiquidAI/LFM3-1.7B-MLX-4bit"}
-              spellcheck={false}
-              class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-code text-[12px] text-on-surface"
-              onInput={(event) => set({ nativeModel: event.currentTarget.value })}
-            />
-          </label>
-          <p class="rounded-sm border border-outline bg-surface-raised px-2 py-1.5 font-label text-[12px] uppercase leading-5 text-on-surface-dim">
-            ON-DEVICE MLX — THE FIRST PROMPT DOWNLOADS THE MODEL ON WI-FI.
-          </p>
-        </div>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-[11px] uppercase text-on-surface-dim">MLX MODEL ID</span>
+          <input
+            type="text"
+            value={settings.nativeModel ?? "LiquidAI/LFM3-1.7B-MLX-4bit"}
+            spellcheck={false}
+            class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-mono text-xs text-on-surface"
+            onInput={(event) => set({ nativeModel: event.currentTarget.value })}
+          />
+        </label>
       ) : null}
 
-      {settings.provider === "openai" ? (
-        <div class="flex flex-col gap-1.5">
-          <label class="flex flex-col gap-0.5">
-            <span class="font-label text-[12px] uppercase text-on-surface-dim">BASE URL</span>
-            <input
-              type="url"
-              value={settings.baseUrl}
-              spellcheck={false}
-              class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-code text-[12px] text-on-surface"
-              onInput={(event) => set({ baseUrl: event.currentTarget.value })}
-            />
-          </label>
-          <label class="flex flex-col gap-0.5">
-            <span class="font-label text-[12px] uppercase text-on-surface-dim">MODEL</span>
-            <input
-              type="text"
-              value={settings.model}
-              spellcheck={false}
-              class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-code text-[12px] text-on-surface"
-              onInput={(event) => set({ model: event.currentTarget.value })}
-            />
-          </label>
-          <label class="flex flex-col gap-0.5">
-            <span class="font-label text-[12px] uppercase text-on-surface-dim">API KEY (LOCAL ONLY)</span>
-            <input
-              type="password"
-              value={settings.apiKey}
-              autocomplete="off"
-              spellcheck={false}
-              class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-code text-[12px] text-on-surface"
-              onInput={(event) => set({ apiKey: event.currentTarget.value })}
-            />
-          </label>
-        </div>
-      ) : null}
-
-      <div class="mt-1 flex items-center justify-between rounded-sm border border-outline bg-surface-raised px-2 py-1.5">
-        <span class="font-label text-[12px] uppercase text-on-surface-dim">UNDO STACK</span>
+      <div class="flex items-center justify-between rounded-sm border border-outline bg-surface-raised px-2.5 py-1.5">
+        <span class="font-label text-[11px] uppercase text-on-surface-dim">UNDO STACK</span>
         <div class="flex items-center gap-2">
-          <span class="font-code text-[12px] text-on-surface">{state.undoCount}</span>
+          <span class="font-mono text-xs text-on-surface">{state.undoCount}</span>
           <button
             type="button"
             disabled={state.undoCount === 0}
-            class="h-7 rounded-sm border border-outline px-2 font-label text-[12px] uppercase text-on-surface disabled:opacity-40"
+            class="h-7 rounded-sm border border-outline px-2 font-label text-[11px] uppercase text-on-surface hover:border-primary disabled:opacity-40"
             onClick={onUndo}
           >
             UNDO
           </button>
         </div>
       </div>
+
       {state.lastError ? (
-        <p class="rounded-sm border border-danger/50 bg-danger/10 px-2 py-1.5 font-label text-[12px] uppercase text-danger">
+        <p class="rounded-sm border border-rose-500/50 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-300">
           {state.lastError}
         </p>
       ) : null}

@@ -1,24 +1,18 @@
-import { MockModel, OpenAICompatModel, type PatternModel } from "../../ai/model";
+import { GeminiServerModel, MockModel, type PatternModel } from "../../ai/model";
 import { isNativeBridgeAvailable } from "../../bridge/native";
 import { NativeModel } from "../../bridge/nativeModel";
 
-export type AiProvider = "mock" | "openai" | "native";
+export type AiProvider = "gemini" | "mock" | "native";
 
 export interface AiModelSettings {
   provider: AiProvider;
-  baseUrl: string;
-  model: string;
-  apiKey: string;
   nativeModel?: string;
 }
 
-const STORAGE_KEY = "beast.ai.settings.v1";
+const STORAGE_KEY = "beast.ai.settings.v2";
 
 const DEFAULTS: AiModelSettings = {
-  provider: "mock",
-  baseUrl: "http://localhost:8000/v1",
-  model: "qwen2.5-coder-7b",
-  apiKey: "",
+  provider: "gemini",
   nativeModel: "LiquidAI/LFM3-1.7B-MLX-4bit",
 };
 
@@ -29,14 +23,11 @@ export function loadModelSettings(): AiModelSettings {
     const parsed = JSON.parse(raw) as Partial<AiModelSettings>;
     return {
       provider:
-        parsed.provider === "openai"
-          ? "openai"
+        parsed.provider === "mock"
+          ? "mock"
           : parsed.provider === "native" && isNativeBridgeAvailable()
             ? "native"
-            : "mock",
-      baseUrl: typeof parsed.baseUrl === "string" ? parsed.baseUrl : DEFAULTS.baseUrl,
-      model: typeof parsed.model === "string" ? parsed.model : DEFAULTS.model,
-      apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey : "",
+            : "gemini",
       nativeModel:
         typeof parsed.nativeModel === "string" ? parsed.nativeModel : DEFAULTS.nativeModel,
     };
@@ -45,12 +36,11 @@ export function loadModelSettings(): AiModelSettings {
   }
 }
 
-/** The API key lives in localStorage only and is never bundled or logged. */
 export function saveModelSettings(settings: AiModelSettings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
-    // private mode / blocked storage: keep the in-memory settings only
+    // private mode / blocked storage
   }
 }
 
@@ -58,12 +48,8 @@ export function createModel(settings: AiModelSettings): PatternModel {
   if (settings.provider === "native" && isNativeBridgeAvailable()) {
     return new NativeModel(undefined, settings.nativeModel);
   }
-  if (settings.provider === "openai") {
-    return new OpenAICompatModel({
-      baseUrl: settings.baseUrl,
-      model: settings.model,
-      apiKey: settings.apiKey,
-    });
+  if (settings.provider === "mock") {
+    return new MockModel({ firstChunkDelayMs: 60, chunkDelayMs: 10 });
   }
-  return new MockModel({ firstChunkDelayMs: 80, chunkDelayMs: 12 });
+  return new GeminiServerModel();
 }

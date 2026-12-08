@@ -1,0 +1,8 @@
+{
+  "name": "BEAST",
+  "description": "Live-coding DJ console with Launchpad-style pads powered by Strudel",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

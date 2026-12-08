@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import type { PatternCollectionId } from "../../lib/patternLibrary";
+import { WALZER_TEMPLATES } from "../../walzer/templates";
 import { AiScreen } from "../ai/AiScreen";
 import { CodeScreen } from "../code/CodeScreen";
 import { LibraryScreen } from "../library/LibraryScreen";
@@ -15,10 +16,18 @@ import "./studio.css";
 export function StudioShell({ studio, initialTab = "pads" }: { studio: Studio; initialTab?: ScreenTab }) {
   const [tab, setTab] = useState<ScreenTab>(initialTab);
   const [patternsRequested, setPatternsRequested] = useState<PatternCollectionId | null>(null);
+  const [walzerCode, setWalzerCode] = useState<string>(() => WALZER_TEMPLATES[0]!.code);
 
   function changeTab(next: ScreenTab) {
     setPatternsRequested(null);
     setTab(next);
+  }
+
+  function handleOpenInWalzer(code: string, bpm: number) {
+    setWalzerCode(code);
+    studio.setBpm(bpm);
+    setTab("code");
+    studio.flash(`LOADED EXTRACTED MIDI INTO WALZER 3D STUDIO (${bpm} BPM)`);
   }
 
   return (
@@ -57,20 +66,22 @@ export function StudioShell({ studio, initialTab = "pads" }: { studio: Studio; i
                 studio={studio}
                 openPatterns={patternsRequested}
                 onPatternsClosed={() => setPatternsRequested(null)}
+                walzerCode={walzerCode}
+                onWalzerCodeChange={setWalzerCode}
               />
             ) : null}
-            {tab === "library" ? <LibraryScreen /> : null}
+            {tab === "library" ? <LibraryScreen onAssignToast={studio.flash} /> : null}
             {tab === "mixer" ? <MixerScreen studio={studio} /> : null}
             {tab === "set" ? <SetScreen studio={studio} /> : null}
           </div>
           <div class={`min-h-0 min-w-0 flex-1 ${tab === "ai" ? "screen-fade flex" : "hidden"}`}>
-            <AiScreen studio={studio} />
+            <AiScreen studio={studio} onOpenInWalzer={handleOpenInWalzer} />
           </div>
         </div>
       </div>
 
       {studio.message ? (
-        <div class="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-full border border-outline bg-surface-raised px-4 py-2 font-label text-[12px] uppercase tracking-wider text-on-surface">
+        <div class="pointer-events-none absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-sm border border-primary/50 bg-surface-raised px-4 py-2 font-label text-xs uppercase tracking-wider text-on-surface shadow-lg">
           {studio.message}
         </div>
       ) : null}

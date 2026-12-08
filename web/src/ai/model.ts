@@ -167,3 +167,45 @@ export class OpenAICompatModel implements PatternModel {
     };
   }
 }
+
+/** Server-side Gemini proxy model (API key never leaves server.ts). */
+export class GeminiServerModel implements PatternModel {
+  private controller: AbortController | null = null;
+
+  async *generate(req: AiRequest): AsyncIterable<string> {
+    this.controller = new AbortController();
+    const res = await fetch("/api/ai/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: this.controller.signal,
+      body: JSON.stringify({
+        system: req.system,
+        user: req.user,
+        temperature: req.temperature,
+        maxTokens: req.maxTokens,
+      }),
+    });
+    if (!res.ok) {
+      let msg = `Gemini server HTTP ${res.status}`;
+      try {
+        const err = (await res.json()) as { error?: string };
+        if (err.error) msg = err.error;
+      } catch {
+        // ignore parse failure
+      }
+      throw new Error(msg);
+    }
+    const data = (await res.json()) as { text?: string };
+    const text = data.text ?? "";
+    if (!text) throw new Error("Gemini returned an empty response.");
+    yield text;
+  }
+
+  cancel(): void {
+    this.controller?.abort();
+  }
+
+  info(): { name: string; ready: boolean } {
+    return { name: "Gemini Server (gemini-4-hydrogen)", ready: true };
+  }
+}

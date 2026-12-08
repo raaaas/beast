@@ -141,6 +141,7 @@ interface Graph {
   /** null when the browser lacks StereoPanner (old Safari) — chain skips it */
   masterPan: StereoPannerNode | null;
   masterGain: GainNode;
+  analyser: AnalyserNode;
   sendBus: GainNode;
   reverbWet: GainNode;
   delayNode: DelayNode;
@@ -168,7 +169,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
   private ctx: AudioContext | null = null;
   private g: Graph | null = null;
   private ready = false;
-  private bpm = 124;
+  private bpm = 138;
   private t0 = 0;
   private timer: number | null = null;
   private fx: LPMasterFx = { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false, gate: false, pan: 0 };
@@ -483,7 +484,11 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     } else {
       masterFilter.connect(masterGain);
     }
-    masterGain.connect(ctx.destination);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.78;
+    masterGain.connect(analyser);
+    analyser.connect(ctx.destination);
 
     // sends: per-voice sends -> sendBus -> reverb/delay wet -> masterGain
     const sendBus = ctx.createGain();
@@ -540,11 +545,16 @@ class LaunchpadEngine implements LaunchpadEngineApi {
       masterFilter,
       masterPan,
       masterGain,
+      analyser,
       sendBus,
       reverbWet,
       delayNode,
       delayWet,
     };
+  }
+
+  getAnalyser(): AnalyserNode | null {
+    return this.g?.analyser ?? null;
   }
 
   private setStutter(on: boolean, now: number): void {
@@ -776,4 +786,8 @@ let singleton: LaunchpadEngine | null = null;
 export function getLaunchpadEngine(): LaunchpadEngineApi {
   if (!singleton) singleton = new LaunchpadEngine();
   return singleton;
+}
+
+export function getLaunchpadAnalyser(): AnalyserNode | null {
+  return singleton?.getAnalyser() ?? null;
 }

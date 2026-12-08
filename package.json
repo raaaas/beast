@@ -1,0 +1,27 @@
+{
+  "name": "beast",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BEAST live-coding DJ console web application",
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
+    "build": "npm run build --workspace=beast-web",
+    "preview": "npm run preview --workspace=beast-web",
+    "test": "npm run test --workspace=beast-web",
+    "typecheck": "npm run typecheck --workspace=beast-web",
+    "lint": "npm run lint --workspace=beast-web"
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "@types/express": "^5.0.6",
+    "@types/three": "^0.187.0",
+    "express": "^5.3.0",
+    "three": "^0.187.0",
+    "tsx": "^4.23.15"
+  }
+}

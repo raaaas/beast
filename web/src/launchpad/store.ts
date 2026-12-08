@@ -52,7 +52,7 @@ const ROWS: { mode: LPMode; quantize: LPQuantize; seeds: (string | null)[] }[] =
   // row 5: vox + fx one-shots
   { mode: "oneshot", quantize: "off", seeds: ["voxAh", "voxOh", "voxEh", "voxOo", "fxSweepUp", "fxDown", "fxZap", "fxLaser"] },
   // row 6: loop pads, bar-quantized on the shared grid
-  { mode: "loop", quantize: "bar", seeds: ["loop4x4", "loopBreak", "loopHalf", "loopHouse", null, null, null, null] },
+  { mode: "loop", quantize: "bar", seeds: ["loop4x4", "loopBreak", "loopHalf", "loopHouse", "loopIndus", "loopHypno", null, null] },
   // row 7: empty pads for the user's own assignments
   { mode: "oneshot", quantize: "off", seeds: [null, null, null, null, null, null, null, null] },
 ];
@@ -71,9 +71,9 @@ export function defaultLayout(): LPLayout {
   }
   return {
     version: 1,
-    bpm: 124,
+    bpm: 138,
     pads,
-    masterFx: { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false, gate: false, pan: 0 },
+    masterFx: { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.08, stutter: false, gate: false, pan: 0 },
   };
 }
 

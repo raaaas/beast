@@ -19,11 +19,15 @@ export type LPCategory =
   /** user-imported sounds (engine.registerUserSample) */
   | "user";
 
+export type LPGenre = "techno" | "psytrance" | "psycho" | "acid";
+
 /** A sound in the library. Every sample is either synthesized in-browser (always available, no network) or imported from a pack. */
 export interface LPSampleDef {
   id: string;
   name: string;
   category: LPCategory;
+  genre?: LPGenre;
+  description?: string;
   /** seconds — filled after synthesis/load */
   duration: number;
   /** default pad color (css color string) */
