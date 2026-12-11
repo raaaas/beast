@@ -27,73 +27,82 @@ interface PadSeed {
   aiTouched?: boolean;
 }
 
-// All patterns use Strudel's bundled synth/noise sources (sbd, white, pink,
-// sine/saw/square/triangle) so nothing is fetched at runtime. Verified in
-// superdough/synth.mjs registerSynthSounds().
+/**
+ * Prefilled with the flagship "Solar Horizon (Psy 2026 · 140 BPM)" demo stems
+ * in F# Phrygian Dominant (F#, G, A#, B, C#, D, E).
+ * All patterns use Strudel's bundled synth/noise sources (sbd, white, pink,
+ * sine/sawtooth/square/triangle) so every combination plays offline immediately.
+ */
 const PAD_SEEDS: readonly (readonly (PadSeed | null)[])[] = [
+  // Row 0 — 01 · INTRO (Atmospheric Intro)
   [
-    { id: "kick-4x4", label: "PSY KICK", code: 's("sbd*4").decay(0.24).penv(58).distort(0.35)', locked: true },
-    { id: "offbeat", label: "909 HATS", code: 's("~ white ~ white").decay(0.09).hpf(7800).gain(0.55)' },
-    { id: "sub-roll", label: "PSY ROLL", code: 'note("~ f1 f1 f1").fast(4).s("sawtooth").lpf(1450).lpq(6).decay(0.085).sustain(0).distort(0.2)' },
-    { id: "pad-warm", label: "PSY DRONE", code: 'note("<[f2,c3,gb3] [eb2,bb2,f3]>").s("sawtooth").lpf(sine.range(380,1400).slow(8)).room(0.7).decay(0.8).sustain(0.6)' },
-    { id: "arp-16", label: "GOA ARP", code: 'note("f4 gb4 a4 c5 db5 c5 a4 gb4").s("sawtooth").fast(2).lpf(sine.range(900,4200).slow(4)).lpq(5).delay(0.35).decay(0.07)' },
-    { id: "break", label: "CLAP 909", code: 's("~ white ~ white").decay(0.14).hpf(1200).lpf(4200).room(0.35)' },
-    { id: "riser", label: "RISER UP", code: 's("white*16").lpf(saw.range(280,8200).slow(4)).lpq(4).decay(0.045)' },
-    { id: "ai-intro", label: "AI PSY", code: 'note("f3 ~ gb3 ~ c4 ~ a3 ~").s("sawtooth").lpf(1600).lpq(7).delay(0.4).room(0.5).decay(0.12)', aiTouched: true },
+    { id: "kick-4x4", label: "PSY KICK", code: 's("sbd*4").decay(0.22).penv(62).distort(0.35)', locked: true },
+    { id: "offbeat", label: "SHMR HATS", code: 's("~ white ~ white").decay(0.08).hpf(7800).gain(0.55)' },
+    { id: "sub-roll", label: "SUB PULSE", code: 'note("~ fs1 fs1 fs1").fast(4).s("sawtooth").lpf(1100).lpq(5).decay(0.08).sustain(0).distort(0.2)' },
+    { id: "pad-warm", label: "ATMOS PAD", code: 'note("<[fs3,as3,cs4] [g3,b3,d4]>").s("sawtooth").lpf(sine.range(420,2200).slow(8)).room(0.75).decay(0.9).sustain(0.65)' },
+    { id: "arp-16", label: "FM TEASE", code: 'note("fs4 ~ as4 ~ cs5 ~ d5 ~").s("sawtooth").lpf(sine.range(950,3600).slow(4)).lpq(6).delay(0.4).room(0.4).decay(0.11)' },
+    { id: "break", label: "FM ZAPS", code: 'note("~ fs5 ~ cs5 ~ g5 ~ ~").s("square").lpf(2800).lpq(9).delay(0.38).decay(0.05)' },
+    { id: "riser", label: "INTRO SWP", code: 's("white*16").lpf(saw.range(260,6400).slow(4)).lpq(4).decay(0.04)' },
+    { id: "ai-intro", label: "AI HORIZN", code: 'note("fs3 ~ g3 ~ cs4 ~ as3 ~").s("sawtooth").lpf(1650).lpq(7).delay(0.4).room(0.55).decay(0.12)', aiTouched: true },
   ],
+  // Row 1 — 02 · BUILD (Tension Build)
   [
-    { id: "kick-hard", label: "BRLN KICK", code: 's("sbd*4").decay(0.38).penv(48).distort(1.4)' },
-    { id: "clap-909", label: "SHUF 16TH", code: 's("white*16").decay(0.025).hpf(8600).gain("0.25 0.45 0.7 0.4")' },
-    { id: "acid-303", label: "ACID 303", code: 'note("f1 f1 ab1 c2 f1 eb2 c2 ab1").s("sawtooth").lpf(sine.range(260,2400).slow(2)).lpq(13).decay(0.11).sustain(0).distort(0.45)' },
-    { id: "hoover", label: "FM SQUEL", code: 'note("f3 ~ c4 gb3 ~ a3 f4 ~").s("sawtooth").lpf(sine.range(500,3600).fast(2)).lpq(11).delay(0.35).room(0.35).decay(0.09)' },
-    { id: "stab-chrd", label: "DUB STAB", code: 'note("~ [f3,ab3,c4,eb4] ~ ~ ~ [eb3,g3,bb3] ~ ~").s("sawtooth").lpf(1600).lpq(4).delay(0.48).room(0.55).decay(0.16)' },
-    { id: "vox-chop", label: "PSY ZAP", code: 'note("f5 ~ c5 ~ gb5 ~ ~ ~").s("square").lpf(2800).lpq(10).delay(0.4).decay(0.05)' },
-    { id: "sidechain", label: "RMBL SUB", code: 's("sbd*8").lpf(170).room(0.7).decay(0.18).gain("0.1 0.85")' },
-    { id: "ai-groove", label: "AI ACID", code: 'note("f2 ~ f2 ab2 c2 ~ eb2 c2").s("sawtooth").lpf(sine.range(380,1900).slow(4)).lpq(10).decay(0.12)', aiTouched: true },
+    { id: "kick-hard", label: "BLD KICK", code: 's("sbd*4").decay(0.24).penv(54).lpf(1600).distort(0.45)' },
+    { id: "clap-909", label: "16TH ROLL", code: 's("white*16").decay(0.035).hpf(1600).gain(saw.range(0.25,0.95).slow(2))' },
+    { id: "acid-303", label: "BASS SWP", code: 'note("~ fs1 fs1 fs1 ~ fs1 g1 fs1").fast(2).s("sawtooth").lpf(saw.range(380,2600).slow(4)).lpq(6).decay(0.085).sustain(0).distort(0.28)' },
+    { id: "hoover", label: "ACID 303", code: 'note("fs3 g3 as3 cs4 as3 g3 fs3 ~").s("sawtooth").lpf(sine.range(480,3400).slow(2)).lpq(13).delay(0.38).decay(0.11).distort(0.42)' },
+    { id: "stab-chrd", label: "PHRYG STB", code: 'note("~ [fs3,as3,cs4] ~ ~ ~ [g3,b3,d4] ~ ~").s("sawtooth").lpf(1900).lpq(5).delay(0.45).room(0.5).decay(0.16)' },
+    { id: "vox-chop", label: "909 CLAP", code: 's("~ white ~ white").decay(0.13).hpf(1200).lpf(4400).room(0.35)' },
+    { id: "sidechain", label: "TENSN RZR", code: 's("white*16").lpf(saw.range(320,9000).slow(2)).lpq(5).decay(0.045)' },
+    { id: "ai-groove", label: "AI ACID", code: 'note("fs2 ~ fs2 g2 cs3 ~ as2 g2").s("sawtooth").lpf(sine.range(420,2400).slow(4)).lpq(11).decay(0.11)', aiTouched: true },
   ],
+  // Row 2 — 03 · DROP A (Mainstage Drop A)
   [
-    { id: "break-kck", label: "DARK KICK", code: 's("sbd*4").decay(0.28).penv(68).distort(0.8)' },
-    { id: "hat-16", label: "TECH RIDE", code: 's("white*8").decay(0.07).hpf(6200).gain("0.35 0.65")' },
-    { id: "reese-bs", label: "DARK REES", code: 'note("<f1 eb1>").s("sawtooth").detune(16).lpf(480).lpq(3).decay(0.5).sustain(0.7)', locked: true },
-    { id: "rave-lead", label: "RAVE LEAD", code: 'note("f4 ab4 c5 eb5 f5 eb5 c5 ab4").s("square").fast(2).lpf(3200).delay(0.3).decay(0.08)' },
-    { id: "bell-plk", label: "FM BELL", code: 'note("f5 ~ gb5 c6 ~ eb5 ~ ~").s("sine").room(0.75).delay(0.45).decay(0.28)' },
-    { id: "amen-cut", label: "IND PERC", code: 's("white(5,16)").decay(0.055).hpf(1800).distort(0.5)' },
-    { id: "noise-swp", label: "NOISE SWP", code: 's("white*8").hpf(sine.range(450,7600).slow(2)).decay(0.055)' },
-    { id: "ai-fill", label: "AI FILL", code: 's("white*16").decay(0.035).hpf(saw.range(1800,8000))' },
+    { id: "break-kck", label: "DROP KICK", code: 's("sbd*4").decay(0.22).penv(68).distort(0.55)' },
+    { id: "hat-16", label: "909 DRIVE", code: 's("white*16").decay(0.028).hpf(8400).gain("0.28 0.55 0.78 0.42")' },
+    { id: "reese-bs", label: "K-B-B-B", code: 'note("~ fs1 fs1 fs1 ~ fs1 fs1 fs1 ~ fs1 g1 fs1 ~ fs1 as1 cs2").s("sawtooth").lpf(1650).lpq(5).decay(0.08).sustain(0).distort(0.28)', locked: true },
+    { id: "rave-lead", label: "SOLAR FM", code: 'note("fs4 ~ as4 cs5 ~ d5 cs5 as4").s("sawtooth").lpf(sine.range(1200,4200).slow(2)).lpq(6).delay(0.38).room(0.35).decay(0.13)' },
+    { id: "bell-plk", label: "ACID LINE", code: 'note("fs3 g3 as3 cs4 d4 cs4 as3 g3").s("sawtooth").fast(2).lpf(sine.range(600,3800).slow(2)).lpq(13).delay(0.34).decay(0.08).distort(0.38)' },
+    { id: "amen-cut", label: "PSY PERC", code: 's("white(5,16)").decay(0.05).hpf(2200).delay(0.25).distort(0.35)' },
+    { id: "noise-swp", label: "ZAP ECHO", code: 'note("fs5 ~ ~ g5 ~ ~ cs5 ~").s("square").lpf(3200).lpq(9).delay(0.45).decay(0.05)' },
+    { id: "ai-fill", label: "AI DROP", code: 's("white*16").decay(0.032).hpf(saw.range(2000,8800)).delay(0.25)' },
   ],
+  // Row 3 — 04 · CLIMAX (Peak Climax)
   [
-    { id: "half-time", label: "HALF TIME", code: 's("sbd*2").decay(0.5).penv(48).distort(0.4)' },
-    { id: "ride-8", label: "METAL HAT", code: 's("white*8").decay(0.08).hpf(5400).distort(0.25)' },
-    { id: "sub-drop", label: "SUB DROP", code: 'note("f1").s("sine").decay(1.2).sustain(0)' },
-    { id: "chord-90s", label: "RAVE CHRD", code: 'note("<[f3,ab3,c4] [eb3,g3,bb3]>").s("sawtooth").lpf(2200).room(0.45).decay(0.32)' },
-    { id: "drone-fm", label: "DRK DRONE", code: 'note("f2").s("triangle").lpf(550).room(0.75).decay(0.9).sustain(0.7)' },
-    { id: "horn-hit", label: "WAREHOUSE", code: 'note("f2 ~ ~ ~").s("sawtooth").lpf(1100).room(0.6).decay(0.35)' },
-    { id: "tape-stop", label: "GATE CHOP", code: 's("white*16").lpf(1800).hpf(400).decay(0.03)' },
-    { id: "ai-break", label: "AI BREAK", code: 's("white(3,8)").decay(0.08).hpf(1600).delay(0.35)' },
+    { id: "half-time", label: "PEAK KICK", code: 's("sbd*4").decay(0.25).penv(72).distort(0.75)' },
+    { id: "ride-8", label: "CLMX RIDE", code: 's("white*8").decay(0.075).hpf(6200).gain("0.42 0.72")' },
+    { id: "sub-drop", label: "PEAK BASS", code: 'note("~ fs1 fs1 fs1 ~ fs1 g1 fs1 ~ fs1 as1 cs2 ~ fs1 d2 cs2").s("sawtooth").lpf(2000).lpq(6).decay(0.08).sustain(0).distort(0.35)' },
+    { id: "chord-90s", label: "HORZN PAD", code: 'note("<[fs3,as3,cs4,fs4] [g3,b3,d4,g4]>").s("sawtooth").lpf(2400).room(0.65).decay(0.7).sustain(0.65)' },
+    { id: "drone-fm", label: "GATE ARP", code: 'note("fs4 as4 cs5 fs5 cs5 as4 g4 d5 fs4 as4 cs5 fs5 g5 fs5 d5 cs5").s("square").lpf(2900).lpq(5).delay(0.36).decay(0.07)' },
+    { id: "horn-hit", label: "TOM CSCD", code: 's("sbd*8").decay(0.11).n("0 2 1 3").hpf(110).delay(0.2)' },
+    { id: "tape-stop", label: "GATE CHOP", code: 's("white*16").lpf(2400).hpf(500).decay(0.03)' },
+    { id: "ai-break", label: "AI CLIMAX", code: 'note("fs5 ~ as5 cs6 ~ g5 ~ ~").s("sine").room(0.7).delay(0.45).decay(0.22)' },
   ],
+  // Row 4 — 05 · BREAK (Psy Breakdown)
   [
-    { id: "tom-fill", label: "TRIBL TOM", code: 's("sbd*8").decay(0.12).n("0 2 1 3").hpf(90)' },
+    { id: "tom-fill", label: "HALF KICK", code: 's("sbd*2").decay(0.42).penv(50).distort(0.35)' },
     { id: "shaker", label: "PSY SHKR", code: 's("white*16").decay(0.022).hpf(8400)' },
-    { id: "fm-bass", label: "FM GROWL", code: 'note("f1 ~ gb1 f1 ~ c2 gb1 f1").s("sawtooth").lpf(900).lpq(8).distort(0.4).decay(0.14)' },
-    { id: "detune-sw", label: "DETUN SAW", code: 'note("f3").s("sawtooth").detune(sine.range(0,35).slow(4)).lpf(1500).room(0.5).decay(0.5)' },
-    null,
-    { id: "siren-dub", label: "DUB SIREN", code: 'note("f4").s("square").detune(sine.range(0,600).slow(2)).delay(0.5).room(0.55).decay(0.35)' },
+    { id: "fm-bass", label: "SUB DROP", code: 'note("fs1").s("sine").decay(1.2).sustain(0)' },
+    { id: "detune-sw", label: "DETUN SAW", code: 'note("fs3").s("sawtooth").detune(sine.range(0,35).slow(4)).lpf(1600).room(0.6).decay(0.55)' },
+    { id: "break-arp", label: "ECHO ARP", code: 'note("fs4 ~ cs5 ~ g4 ~ d5 ~").s("triangle").lpf(2400).delay(0.5).room(0.6).decay(0.18)' },
+    { id: "siren-dub", label: "PSY SIREN", code: 'note("fs4").s("square").detune(sine.range(0,500).slow(2)).delay(0.5).room(0.55).decay(0.35)' },
     { id: "reverb-th", label: "CAVERN FX", code: 's("white*2").lpf(1600).room(0.88).decay(0.5)' },
-    { id: "ai-textur", label: "AI ATMOS", code: 's("pink*2").lpf(sine.range(300,2400).slow(4)).room(0.7).decay(0.4)' },
+    { id: "ai-textur", label: "AI ATMOS", code: 's("pink*2").lpf(sine.range(300,2400).slow(4)).room(0.75).decay(0.4)' },
   ],
+  // Row 5 — 06 · OUTRO (Festival Outro)
   [
-    { id: "snare-rll", label: "BUILD RLL", code: 's("white*16").decay(0.045).hpf(1400).gain(saw.range(0.2,0.95).slow(2))' },
+    { id: "snare-rll", label: "OUT KICK", code: 's("sbd*4").decay(0.22).penv(56).lpf(1100)' },
     { id: "rimshot", label: "909 RIM", code: 's("white(5,16)").decay(0.035).hpf(2200)' },
-    null,
-    { id: "octave-up", label: "PSY OCTV", code: 'note("<f4 gb4 c5 eb5>").s("sawtooth").lpf(2600).lpq(6).delay(0.35).decay(0.14)' },
-    null,
-    null,
+    { id: "outro-sub", label: "OUT SUB", code: 'note("~ fs1 ~ fs1").fast(2).s("sine").lpf(420).decay(0.18).sustain(0)' },
+    { id: "octave-up", label: "PHRYG OCT", code: 'note("<fs4 g4 cs5 as4>").s("sawtooth").lpf(2400).lpq(6).delay(0.4).decay(0.14)' },
+    { id: "outro-arp", label: "ARP FADE", code: 'note("fs4 as4 cs5 ~").s("triangle").lpf(1800).delay(0.48).room(0.65).decay(0.16)' },
+    { id: "outro-hat", label: "OPEN HAT", code: 's("~ white ~ white").decay(0.16).hpf(6800).gain(0.45)' },
     { id: "bitcrush", label: "GLITCH CR", code: 's("white*8").crush(4).decay(0.05)' },
-    { id: "ai-outro", label: "AI OUTRO", code: 'note("<f2 c2>").s("sine").room(0.85).decay(1).sustain(0)' },
+    { id: "ai-outro", label: "AI OUTRO", code: 'note("<fs2 cs2>").s("sine").room(0.85).decay(1).sustain(0)' },
   ],
 ];
 
-const SCENE_NAMES = ["OPEN", "BUILD", "ACID", "PEAK", "BREAK", "OUTRO"] as const;
+const SCENE_NAMES = ["INTRO", "BUILD", "DROP A", "CLIMAX", "BREAK", "OUTRO"] as const;
 
 export function createDemoProject(): Project {
   const pads: Pad[] = [];
@@ -111,7 +120,7 @@ export function createDemoProject(): Project {
         kind: "code",
         code: seed.code,
         mode: "loop",
-        quantize: "cycle",
+        quantize: "now",
         locked: seed.locked ?? false,
         aiTouched: seed.aiTouched ?? false,
         source: "code",
@@ -136,7 +145,7 @@ export function createDemoProject(): Project {
     pads,
     scenes,
     channels,
-    master: { bpm: 138, volume: 0.85, filter: 18000, reverb: 0.16 },
+    master: { bpm: 140, volume: 0.85, filter: 18000, reverb: 0.16 },
     masterCode: "",
     safeLoopPadId: "kick-4x4",
     reduceMotion: false,

@@ -1,6 +1,6 @@
 import { Icon, type IconName } from "../play/icons";
 
-export type ScreenTab = "pads" | "play" | "code" | "library" | "mixer" | "ai" | "set";
+export type ScreenTab = "daw" | "pads" | "play" | "code" | "library" | "mixer" | "ai" | "set";
 
 interface NavItem {
   label: string;
@@ -10,6 +10,7 @@ interface NavItem {
 }
 
 const ITEMS: NavItem[] = [
+  { label: "DAW", icon: "daw", tab: "daw" },
   { label: "PADS", icon: "grid", tab: "pads" },
   { label: "PLAY", icon: "play", tab: "play" },
   { label: "CODE", icon: "code", tab: "code" },
@@ -23,7 +24,7 @@ export function NavRail({ active, onChange }: { active: ScreenTab; onChange: (ta
   return (
     <nav
       aria-label="Primary console navigation"
-      class="flex w-[88px] shrink-0 flex-col border-r border-outline bg-surface"
+      class="flex w-[88px] shrink-0 flex-col overflow-y-auto border-r border-outline bg-surface"
     >
       {ITEMS.map((item) => {
         const enabled = item.tab !== undefined;
@@ -36,7 +37,7 @@ export function NavRail({ active, onChange }: { active: ScreenTab; onChange: (ta
             aria-current={selected ? "page" : undefined}
             aria-disabled={!enabled}
             title={enabled ? item.label : `${item.label} arrives in ${item.tag}`}
-            class={`relative flex h-[88px] w-[88px] flex-col items-center justify-center gap-1.5 ${
+            class={`relative flex h-[76px] w-[88px] shrink-0 flex-col items-center justify-center gap-1 ${
               selected ? "bg-surface-raised text-primary" : "text-on-surface-dim"
             } ${enabled ? "hover:text-on-surface" : "cursor-not-allowed opacity-45"}`}
             onClick={() => item.tab && onChange(item.tab)}
@@ -47,7 +48,7 @@ export function NavRail({ active, onChange }: { active: ScreenTab; onChange: (ta
                 {item.tag}
               </span>
             ) : null}
-            <Icon name={item.icon} size={28} />
+            <Icon name={item.icon} size={24} />
             <span class="font-label text-label font-semibold uppercase tracking-wider">{item.label}</span>
           </button>
         );

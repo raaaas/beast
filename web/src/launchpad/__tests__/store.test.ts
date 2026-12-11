@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { defaultLayout, loadLayout, saveLayout } from "../store";
 
-const KEY = "beast.launchpad.v1";
+const KEY = "beast.launchpad.v2";
 
 afterEach(() => {
   localStorage.removeItem(KEY);
 });
 
 describe("defaultLayout", () => {
-  it("is a valid 64-pad layout at 124 bpm", () => {
+  it("is a valid 64-pad layout at 140 bpm", () => {
     const layout = defaultLayout();
     expect(layout.version).toBe(1);
-    expect(layout.bpm).toBe(124);
+    expect(layout.bpm).toBe(140);
     expect(layout.pads).toHaveLength(64);
     layout.pads.forEach((pad, i) => {
       expect(pad.id).toBe(`p${i}`);
@@ -21,24 +21,32 @@ describe("defaultLayout", () => {
     });
   });
 
-  it("makes music immediately: rows are pre-filled", () => {
+  it("makes music immediately: Solar Horizon stems and club pads are pre-filled", () => {
     const pads = defaultLayout().pads;
-    // row 0 kicks
-    expect(pads[0]?.sampleId).toBe("kickSub");
-    // row 3 mixes perc + bass
-    expect(pads[24]?.sampleId).toBe("tomLow");
-    expect(pads[28]?.sampleId).toBe("bassSubC2");
-    // row 4 melodic one-shots
-    expect(pads[32]?.mode).toBe("oneshot");
-    expect(pads[32]?.sampleId).toBe("melMinor");
-    // row 5 vox + fx
-    expect(pads[40]?.sampleId).toBe("voxAh");
-    // row 6 loops, bar-quantized
-    expect(pads[48]?.mode).toBe("loop");
-    expect(pads[48]?.quantize).toBe("bar");
-    expect(pads[48]?.sampleId).toBe("loop4x4");
-    // row 7 empty for the user
-    for (let i = 56; i < 64; i++) expect(pads[i]?.sampleId).toBeNull();
+    // row 0 Solar Horizon intro/build instant phase-locked loops
+    expect(pads[0]?.sampleId).toBe("shAtmosPad");
+    expect(pads[0]?.mode).toBe("loop");
+    expect(pads[0]?.quantize).toBe("off");
+    // row 1 Solar Horizon drop/climax instant phase-locked loops
+    expect(pads[8]?.sampleId).toBe("shKick");
+    expect(pads[10]?.sampleId).toBe("shBassDrop");
+    expect(pads[12]?.sampleId).toBe("shFmLead");
+    expect(pads[14]?.sampleId).toBe("shGateArp");
+    expect(pads[8]?.mode).toBe("loop");
+    expect(pads[8]?.quantize).toBe("off");
+    // row 2 club groove loops (instant phase-locked)
+    expect(pads[16]?.mode).toBe("loop");
+    expect(pads[16]?.quantize).toBe("off");
+    expect(pads[18]?.sampleId).toBe("loop4x4");
+    // row 3 kicks & snares one-shots
+    expect(pads[24]?.mode).toBe("oneshot");
+    expect(pads[24]?.sampleId).toBe("kickClick");
+    // row 5 bass hits
+    expect(pads[40]?.sampleId).toBe("bassSubC2");
+    // row 6 melodic stabs & vox
+    expect(pads[48]?.sampleId).toBe("melMajor");
+    // row 7 fx & risers
+    expect(pads[56]?.sampleId).toBe("fxSweepUp");
   });
 
   it("uses modest send levels and sane gains", () => {
@@ -100,7 +108,7 @@ describe("saveLayout / loadLayout roundtrip", () => {
     // the corrupt pad degrades to an empty pad instead of breaking the app
     expect(loaded.pads[3]?.sampleId).toBeNull();
     // its neighbors survive
-    expect(loaded.pads[2]?.sampleId).toBe("kick808");
+    expect(loaded.pads[2]?.sampleId).toBe("shSubPulse");
   });
 
   it("clamps out-of-range numbers", () => {
@@ -153,7 +161,7 @@ describe("saveLayout / loadLayout roundtrip", () => {
     expect(loaded.masterFx.pan).toBe(0);
     expect(loaded.masterFx.gate).toBe(false);
     // pre-existing fields survive the migration
-    expect(loaded.pads[0]?.sampleId).toBe("kickSub");
+    expect(loaded.pads[0]?.sampleId).toBe("shAtmosPad");
     expect(loaded.masterFx.filter).toBe(1);
   });
 

@@ -45,6 +45,14 @@ export function PadCell({
       }}
       onPointerUp={(event) => onUp(pad.index, event.pointerId)}
       onPointerCancel={(event) => onCancel(pad.index, event.pointerId)}
+      onKeyDown={(event) => {
+        if (event.repeat) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onDown(pad.index, -1);
+          onUp(pad.index, -1);
+        }
+      }}
       onContextMenu={(event) => event.preventDefault()}
     >
       <span class="lp-pad-label">{label}</span>

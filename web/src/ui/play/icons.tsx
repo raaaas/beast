@@ -12,7 +12,8 @@ export type IconName =
   | "plus"
   | "repeat"
   | "volume"
-  | "bolt";
+  | "bolt"
+  | "daw";
 
 const PATHS: Record<IconName, string> = {
   play: "M8 5v14l11-7z",
@@ -29,6 +30,7 @@ const PATHS: Record<IconName, string> = {
   repeat: "M4 9V7h13l-3-3M20 15v2H7l3 3",
   volume: "M4 10v4h4l5 4V6l-5 4zM17 9a4 4 0 0 1 0 6",
   bolt: "M13 2 4 14h6l-1 8 9-12h-6z",
+  daw: "M3 5h8v4H3zM9 10h12v4H9zM3 15h11v4H3z",
 };
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {

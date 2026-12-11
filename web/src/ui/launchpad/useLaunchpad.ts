@@ -95,7 +95,7 @@ export function useLaunchpad() {
   const queuedRef = useRef<Record<string, boolean>>({});
   const progressRef = useRef<Record<string, number>>({});
   const readyRef = useRef(false);
-  const enablingRef = useRef(false);
+  const initPromiseRef = useRef<Promise<boolean> | null>(null);
   const firedAtRef = useRef<Record<string, number>>({});
   const pressesRef = useRef(new Map<number, PressEntry>());
 
@@ -153,13 +153,15 @@ export function useLaunchpad() {
   }, []);
 
   // ---- audio gate --------------------------------------------------------
-  const enableAudio = useCallback(() => {
+  const enableAudio = useCallback((): Promise<boolean> => {
     resumeEngine(); // cheap, works even when already initialised
-    if (readyRef.current || enablingRef.current) return;
-    enablingRef.current = true;
-    void (async () => {
+    if (readyRef.current) return Promise.resolve(true);
+    if (initPromiseRef.current) return initPromiseRef.current;
+    const promise = (async () => {
       const engine = getLaunchpadEngine();
       try {
+        // Set layout BPM BEFORE init() so loop buffers synthesize at the exact layout tempo.
+        engine.setBpm(layoutRef.current.bpm);
         if (!engine.isReady()) await engine.init();
         engine.setBpm(layoutRef.current.bpm);
         try {
@@ -169,14 +171,18 @@ export function useLaunchpad() {
           setMasterFxState(DEFAULT_FX);
         }
         await engine.resume();
-        readyRef.current = true;
-        setReady(true);
+        readyRef.current = engine.isReady();
+        setReady(readyRef.current);
+        return readyRef.current;
       } catch {
         /* stay gated; user can tap again */
+        return false;
       } finally {
-        enablingRef.current = false;
+        initPromiseRef.current = null;
       }
     })();
+    initPromiseRef.current = promise;
+    return promise;
   }, [resumeEngine]);
 
   useEffect(() => {
@@ -235,21 +241,22 @@ export function useLaunchpad() {
   }, [playing]);
 
   // ---- pad actions -------------------------------------------------------
-  const tapPad = useCallback(
+  const executeTap = useCallback(
     (index: number) => {
       const pad = layoutRef.current.pads[index];
       if (!pad) return;
       const sample = sampleFor(pad.sampleId);
       if (!sample) return;
       const engine = getLaunchpadEngine();
+      if (!engine.isReady()) return;
       firedAtRef.current[pad.id] = Date.now();
       if (pad.mode === "loop") {
         if (playingRef.current[pad.id] || queuedRef.current[pad.id]) {
-          engine.stopPad(pad.id); // stop queued on the beat grid
+          engine.stopPad(pad.id);
           if (queuedRef.current[pad.id]) applyQueued(pad.id, false);
         } else {
+          if (pad.quantize !== "off") applyQueued(pad.id, true);
           engine.launchPad(pad, sample);
-          applyQueued(pad.id, true);
         }
       } else {
         engine.triggerPad(pad, sample); // oneshot / hold fire immediately
@@ -257,6 +264,19 @@ export function useLaunchpad() {
       }
     },
     [applyPlaying, applyQueued, sampleFor],
+  );
+
+  const tapPad = useCallback(
+    (index: number) => {
+      if (readyRef.current && getLaunchpadEngine().isReady()) {
+        executeTap(index);
+        return;
+      }
+      void enableAudio().then((ok) => {
+        if (ok) executeTap(index);
+      });
+    },
+    [enableAudio, executeTap],
   );
 
   const releasePad = useCallback(
@@ -314,11 +334,11 @@ export function useLaunchpad() {
   );
 
   // ---- scenes ------------------------------------------------------------
-  const launchScene = useCallback(
+  const executeScene = useCallback(
     (row: number) => {
-      enableAudio();
       const pads = layoutRef.current.pads;
       const engine = getLaunchpadEngine();
+      if (!engine.isReady()) return;
       for (let col = 0; col < 8; col++) {
         const pad = pads[row * 8 + col];
         if (!pad || !pad.sampleId) continue;
@@ -327,15 +347,28 @@ export function useLaunchpad() {
         firedAtRef.current[pad.id] = Date.now();
         if (pad.mode === "loop") {
           if (playingRef.current[pad.id] || queuedRef.current[pad.id]) continue;
+          if (pad.quantize !== "off") applyQueued(pad.id, true);
           engine.launchPad(pad, sample);
-          applyQueued(pad.id, true);
         } else {
           engine.triggerPad(pad, sample); // oneshot/hold on the row fire instantly
           applyPlaying(pad.id, true);
         }
       }
     },
-    [applyPlaying, applyQueued, enableAudio, sampleFor],
+    [applyPlaying, applyQueued, sampleFor],
+  );
+
+  const launchScene = useCallback(
+    (row: number) => {
+      if (readyRef.current && getLaunchpadEngine().isReady()) {
+        executeScene(row);
+        return;
+      }
+      void enableAudio().then((ok) => {
+        if (ok) executeScene(row);
+      });
+    },
+    [enableAudio, executeScene],
   );
 
   const releaseScene = useCallback(

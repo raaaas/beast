@@ -7,6 +7,7 @@ const DB_NAME = "beast";
 const DB_VERSION = 2;
 const STORE_NAME = "sets";
 const AUTOSAVE_STORE = "autosave";
+const AUTOSAVE_KEY = "autosave-solar-v2";
 
 function cloneProject(project: Project): Project {
   return deserializeProject(serializeProject(project));
@@ -82,7 +83,7 @@ export class IndexedDbProjectStore implements ProjectStore {
   async saveAutosave(project: Project): Promise<StoredProject> {
     const db = await this.open();
     const item: StoredProject = {
-      id: "autosave",
+      id: AUTOSAVE_KEY,
       name: "AUTOSAVE",
       savedAt: Date.now(),
       project: cloneProject(project),
@@ -99,7 +100,7 @@ export class IndexedDbProjectStore implements ProjectStore {
   async loadAutosave(): Promise<StoredProject | null> {
     const db = await this.open();
     const item = await requestResult(
-      db.transaction(AUTOSAVE_STORE, "readonly").objectStore(AUTOSAVE_STORE).get("autosave"),
+      db.transaction(AUTOSAVE_STORE, "readonly").objectStore(AUTOSAVE_STORE).get(AUTOSAVE_KEY),
     );
     if (!item) return null;
     const stored = item as StoredProject;
@@ -110,7 +111,7 @@ export class IndexedDbProjectStore implements ProjectStore {
     const db = await this.open();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(AUTOSAVE_STORE, "readwrite");
-      tx.objectStore(AUTOSAVE_STORE).delete("autosave");
+      tx.objectStore(AUTOSAVE_STORE).delete(AUTOSAVE_KEY);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error("could not clear autosave"));
     });

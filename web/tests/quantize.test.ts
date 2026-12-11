@@ -43,81 +43,119 @@ describe("nextQuantizeCycle", () => {
   });
 });
 
-describe("PlaySelection (quantized start/stop)", () => {
-  it("does not start a queued pad before the next cycle", () => {
-    const tapped = tapPad(emptySelection(), kick, project.pads, 3.2);
+const cycleKick = { ...kick, quantize: "cycle" as const };
+const cycleOffbeat = { ...offbeat, quantize: "cycle" as const };
+const cycleClap = { ...clap, quantize: "cycle" as const };
+const cycleKickHard = { ...project.pads.find((p) => p.id === "kick-hard")!, quantize: "cycle" as const };
+const cyclePads = project.pads.map((p) => ({ ...p, quantize: "cycle" as const }));
+
+describe("PlaySelection (multi-pad start/stop)", () => {
+  it("stacks multiple pads immediately across columns and within the same column", () => {
+    const kickHard = project.pads.find((p) => p.id === "kick-hard")!;
+    const s1 = tapPad(emptySelection(), kick, project.pads, 3.2);
+    expect(s1.sounding).toEqual([kick.id]);
+    expect(s1.pending).toBeNull();
+
+    const s2 = tapPad(s1, offbeat, project.pads, 3.25);
+    expect(s2.sounding).toEqual([kick.id, offbeat.id]);
+
+    // Same column as kick (col 0): must stack instead of replacing
+    const s3 = tapPad(s2, kickHard, project.pads, 3.3);
+    expect(s3.sounding).toEqual([kick.id, offbeat.id, kickHard.id]);
+    expect(padPlayState(kick.id, s3)).toBe("playing");
+    expect(padPlayState(offbeat.id, s3)).toBe("playing");
+    expect(padPlayState(kickHard.id, s3)).toBe("playing");
+
+    // Tapping one playing pad stops ONLY that pad
+    const s4 = tapPad(s3, offbeat, project.pads, 3.4);
+    expect(s4.sounding).toEqual([kick.id, kickHard.id]);
+    expect(padPlayState(offbeat.id, s4)).toBe("idle");
+    expect(padPlayState(kick.id, s4)).toBe("playing");
+    expect(padPlayState(kickHard.id, s4)).toBe("playing");
+  });
+
+  it("launches a Solar Horizon scene row immediately and marks it active", () => {
+    const launched = launchScene(emptySelection(), project.pads, 2, 9.2);
+    expect(launched.pending).toBeNull();
+    expect(launched.sounding.length).toBe(8);
+    expect(isSceneActive(launched, project.pads, 2)).toBe(true);
+    expect(isSceneActive(launched, project.pads, 1)).toBe(false);
+  });
+
+  it("does not start a cycle-quantized pad before the next cycle", () => {
+    const tapped = tapPad(emptySelection(), cycleKick, cyclePads, 3.2);
     expect(tapped.sounding).toEqual([]);
-    expect(tapped.pending).toEqual({ padId: kick.id, action: "start", atCycle: 4 });
+    expect(tapped.pending).toEqual({ padId: cycleKick.id, action: "start", atCycle: 4 });
     expect(settleSelection(tapped, 3.2)).toBe(tapped);
     expect(settleSelection(tapped, 3.99)).toBe(tapped);
   });
 
   it("shows queued until the quantize point, then promotes", () => {
-    const tapped = tapPad(emptySelection(), offbeat, project.pads, 3.2);
-    expect(tapped.pending).toEqual({ padId: offbeat.id, action: "start", atCycle: 4 });
+    const tapped = tapPad(emptySelection(), cycleOffbeat, cyclePads, 3.2);
+    expect(tapped.pending).toEqual({ padId: cycleOffbeat.id, action: "start", atCycle: 4 });
     expect(tapped.sounding).toEqual([]);
-    expect(padPlayState(offbeat.id, tapped)).toBe("queued");
+    expect(padPlayState(cycleOffbeat.id, tapped)).toBe("queued");
 
     const stillQueued = settleSelection(tapped, 3.9);
     expect(stillQueued).toBe(tapped);
-    expect(padPlayState(offbeat.id, stillQueued)).toBe("queued");
+    expect(padPlayState(cycleOffbeat.id, stillQueued)).toBe("queued");
 
     const settled = settleSelection(tapped, 4);
     expect(settled.pending).toBeNull();
-    expect(settled.sounding).toEqual([offbeat.id]);
-    expect(padPlayState(offbeat.id, settled)).toBe("playing");
+    expect(settled.sounding).toEqual([cycleOffbeat.id]);
+    expect(padPlayState(cycleOffbeat.id, settled)).toBe("playing");
   });
 
-  it("replaces the pad in the same column only when the boundary arrives", () => {
-    const playing = settleSelection(tapPad(emptySelection(), offbeat, project.pads, 3.2), 4);
-    const switched = tapPad(playing, clap, project.pads, 4.4);
-    expect(switched.sounding).toEqual([offbeat.id]);
-    expect(switched.target).toEqual([clap.id]);
-    expect(switched.pending?.atCycle).toBe(5);
-    expect(padPlayState(offbeat.id, switched)).toBe("playing");
-    expect(padPlayState(clap.id, switched)).toBe("queued");
+  it("stacks quantized pads concurrently without cancelling already-playing pads", () => {
+    const playing = settleSelection(tapPad(emptySelection(), cycleOffbeat, cyclePads, 3.2), 4);
+    const stacked = tapPad(playing, cycleClap, cyclePads, 4.4);
+    expect(stacked.sounding).toEqual([cycleOffbeat.id]);
+    expect(stacked.target).toEqual([cycleOffbeat.id, cycleClap.id]);
+    expect(stacked.pending?.atCycle).toBe(5);
+    expect(padPlayState(cycleOffbeat.id, stacked)).toBe("playing");
+    expect(padPlayState(cycleClap.id, stacked)).toBe("queued");
 
-    const settled = settleSelection(switched, 5);
-    expect(settled.sounding).toEqual([clap.id]);
-    expect(padPlayState(offbeat.id, settled)).toBe("idle");
-    expect(padPlayState(clap.id, settled)).toBe("playing");
+    // Also queue a third pad in another column before cycle 5 arrives
+    const stacked3 = tapPad(stacked, cycleKickHard, cyclePads, 4.5);
+    expect(stacked3.target).toEqual([cycleOffbeat.id, cycleClap.id, cycleKickHard.id]);
+    expect(padPlayState(cycleClap.id, stacked3)).toBe("queued");
+    expect(padPlayState(cycleKickHard.id, stacked3)).toBe("queued");
+
+    const settled = settleSelection(stacked3, 5);
+    expect(settled.sounding).toEqual([cycleOffbeat.id, cycleClap.id, cycleKickHard.id]);
+    expect(padPlayState(cycleOffbeat.id, settled)).toBe("playing");
+    expect(padPlayState(cycleClap.id, settled)).toBe("playing");
+    expect(padPlayState(cycleKickHard.id, settled)).toBe("playing");
   });
 
-  it("queues a stop for the playing pad", () => {
-    const playing = settleSelection(tapPad(emptySelection(), kick, project.pads, 3.2), 4);
-    const stopping = tapPad(playing, kick, project.pads, 4.6);
-    expect(stopping.target).toEqual([]);
-    expect(stopping.pending).toEqual({ padId: kick.id, action: "stop", atCycle: 5 });
-    expect(padPlayState(kick.id, stopping)).toBe("queued");
-    expect(settleSelection(stopping, 5).sounding).toEqual([]);
+  it("queues a stop for only the tapped playing pad", () => {
+    const playing = settleSelection(
+      tapPad(tapPad(emptySelection(), cycleKick, cyclePads, 3.2), cycleOffbeat, cyclePads, 3.3),
+      4,
+    );
+    const stopping = tapPad(playing, cycleKick, cyclePads, 4.6);
+    expect(stopping.target).toEqual([cycleOffbeat.id]);
+    expect(stopping.pending).toEqual({ padId: cycleKick.id, action: "stop", atCycle: 5 });
+    expect(padPlayState(cycleKick.id, stopping)).toBe("queued");
+    expect(padPlayState(cycleOffbeat.id, stopping)).toBe("playing");
+    expect(settleSelection(stopping, 5).sounding).toEqual([cycleOffbeat.id]);
   });
 
-  it("cancels a queued change when the same pad is tapped again", () => {
-    const playing = settleSelection(tapPad(emptySelection(), offbeat, project.pads, 3.2), 4);
-    const queued = tapPad(playing, clap, project.pads, 4.4);
-    const cancelled = tapPad(queued, clap, project.pads, 4.6);
+  it("cancels a queued start when the same pad is tapped again", () => {
+    const playing = settleSelection(tapPad(emptySelection(), cycleOffbeat, cyclePads, 3.2), 4);
+    const queued = tapPad(playing, cycleClap, cyclePads, 4.4);
+    const cancelled = tapPad(queued, cycleClap, cyclePads, 4.6);
     expect(cancelled.pending).toBeNull();
-    expect(cancelled.target).toEqual([offbeat.id]);
-    expect(cancelled.sounding).toEqual([offbeat.id]);
+    expect(cancelled.target).toEqual([cycleOffbeat.id]);
+    expect(cancelled.sounding).toEqual([cycleOffbeat.id]);
   });
 
-  it("tapping any pad replaces the ENTIRE selection, not just its column", () => {
-    // Scene row 1 is playing (8 pads across all columns); tapping a bass pad
-    // must queue a swap that leaves ONLY that pad playing.
-    const scene = settleSelection(launchScene(emptySelection(), project.pads, 1, 9.2), 10);
-    expect(scene.sounding.length).toBe(8);
-    const swapped = tapPad(scene, project.pads.find((pad) => pad.id === "sub-roll")!, project.pads, 10.5);
-    expect(swapped.target).toEqual(["sub-roll"]);
-    const settled = settleSelection(swapped, 11);
-    expect(settled.sounding).toEqual(["sub-roll"]);
-  });
-
-  it("launches a whole scene row and marks it active", () => {
-    const launched = launchScene(emptySelection(), project.pads, 1, 9.2);
+  it("launches a quantized scene row on the next cycle", () => {
+    const launched = launchScene(emptySelection(), cyclePads, 1, 9.2);
     expect(launched.pending?.atCycle).toBe(10);
     expect(launched.target.length).toBe(8);
     const settled = settleSelection(launched, 10);
-    expect(isSceneActive(settled, project.pads, 1)).toBe(true);
-    expect(isSceneActive(settled, project.pads, 2)).toBe(false);
+    expect(isSceneActive(settled, cyclePads, 1)).toBe(true);
+    expect(isSceneActive(settled, cyclePads, 2)).toBe(false);
   });
 });

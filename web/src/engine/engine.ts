@@ -62,6 +62,7 @@ export class StrudelEngine implements PlayEngine {
   private paused = false;
   private tapMark: { perf: number; cycle: number } | null = null;
   private pendingLatency: PendingLatency | null = null;
+  private applySeq = 0;
 
   init(): Promise<void> {
     if (this.initializing) return this.initializing;
@@ -90,13 +91,15 @@ export class StrudelEngine implements PlayEngine {
   }
 
   async apply(program: string, at: Quantize): Promise<void> {
+    const seq = ++this.applySeq;
     const mark = this.tapMark;
     this.tapMark = null;
     const tapPerf = mark?.perf ?? nowMs();
     const tapCycle = mark?.cycle ?? this.nowCycle();
     await this.ensureRunning();
+    if (seq !== this.applySeq) return;
     await evaluate(program, true);
-    if (!mark) return;
+    if (seq !== this.applySeq || !mark) return;
 
     const afterEval = this.nowCycle();
     const targetCycle = Math.max(nextQuantizeCycle(tapCycle, at), Math.ceil(afterEval + 1e-6));

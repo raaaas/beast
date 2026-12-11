@@ -3,6 +3,7 @@ import type { PatternCollectionId } from "../../lib/patternLibrary";
 import { WALZER_TEMPLATES } from "../../walzer/templates";
 import { AiScreen } from "../ai/AiScreen";
 import { CodeScreen } from "../code/CodeScreen";
+import { DawScreen } from "../daw/DawScreen";
 import { LibraryScreen } from "../library/LibraryScreen";
 import { MixerScreen } from "../mixer/MixerScreen";
 import { LaunchpadView } from "../launchpad/LaunchpadView";
@@ -13,7 +14,7 @@ import { SetScreen } from "../set/SetScreen";
 import type { Studio } from "./useStudio";
 import "./studio.css";
 
-export function StudioShell({ studio, initialTab = "pads" }: { studio: Studio; initialTab?: ScreenTab }) {
+export function StudioShell({ studio, initialTab = "daw" }: { studio: Studio; initialTab?: ScreenTab }) {
   const [tab, setTab] = useState<ScreenTab>(initialTab);
   const [patternsRequested, setPatternsRequested] = useState<PatternCollectionId | null>(null);
   const [walzerCode, setWalzerCode] = useState<string>(() => WALZER_TEMPLATES[0]!.code);
@@ -27,7 +28,7 @@ export function StudioShell({ studio, initialTab = "pads" }: { studio: Studio; i
     setWalzerCode(code);
     studio.setBpm(bpm);
     setTab("code");
-    studio.flash(`LOADED EXTRACTED MIDI INTO WALZER 3D STUDIO (${bpm} BPM)`);
+    studio.flash(`LOADED ARRANGEMENT INTO WALZER 3D STUDIO (${bpm} BPM)`);
   }
 
   return (
@@ -59,6 +60,7 @@ export function StudioShell({ studio, initialTab = "pads" }: { studio: Studio; i
             key={tab}
             class={`min-h-0 min-w-0 flex-1 ${tab === "ai" ? "hidden" : "screen-fade flex"}`}
           >
+            {tab === "daw" ? <DawScreen studio={studio} onSendToWalzer={handleOpenInWalzer} /> : null}
             {tab === "pads" ? <LaunchpadView /> : null}
             {tab === "play" ? <PlayView studio={studio} /> : null}
             {tab === "code" ? (

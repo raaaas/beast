@@ -114,7 +114,7 @@ describe("crash-safe autosave", () => {
     };
     render(<App store={store} />);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("132"),
+      expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("140"),
     );
     screen.getByRole("button", { name: "SET" }).click();
     await waitFor(() => expect(screen.getByText(/DEMO SET LOADED/)).toBeTruthy());

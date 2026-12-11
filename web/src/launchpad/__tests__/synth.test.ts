@@ -12,13 +12,13 @@ const EXPECTED_COUNTS: Record<LPCategory, number> = {
   melodic: 7,
   fx: 6,
   vox: 4,
-  loops: 4,
+  loops: 18,
   user: 0,
 };
 
 describe("synth bank completeness", () => {
-  it("has 56 generators", () => {
-    expect(SYNTH_SPECS).toHaveLength(56);
+  it("has 70 generators including Solar Horizon stem loops", () => {
+    expect(SYNTH_SPECS).toHaveLength(70);
   });
 
   it("covers every category with the planned counts", () => {
@@ -43,11 +43,11 @@ describe("synth bank completeness", () => {
   });
 
   it("renders the bank (or stays silent when OfflineAudioContext is missing)", async () => {
-    const bank = await buildSynthBank(124);
+    const bank = await buildSynthBank(140);
     if (typeof OfflineAudioContext === "undefined") {
       expect(bank.size).toBe(0); // node/jsdom: no audio — must not throw
     } else {
-      expect(bank.size).toBe(56);
+      expect(bank.size).toBe(70);
     }
   });
 });
@@ -61,7 +61,9 @@ describe("library", () => {
       expect(def.synthId).toBe(def.id);
     }
     expect(getSample("kickSub")?.category).toBe("kicks");
-    expect(getSample("voxOo")?.name).toBe("VOX OO");
+    expect(getSample("voxOo")?.name).toBe("PSY CHANT");
+    expect(getSample("shKick")?.category).toBe("loops");
+    expect(getSample("shBassDrop")?.name).toBe("SH BASS");
   });
 
   it("exposes all nine categories", () => {

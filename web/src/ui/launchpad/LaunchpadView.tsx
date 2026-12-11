@@ -149,7 +149,12 @@ export function LaunchpadView() {
       {/* ---- audio gate ---- */}
       {!lp.ready ? (
         <div class="lp-gate">
-          <button type="button" class="lp-gate-btn" onPointerDown={() => lp.enableAudio()}>
+          <button
+            type="button"
+            class="lp-gate-btn"
+            onPointerDown={() => void lp.enableAudio()}
+            onClick={() => void lp.enableAudio()}
+          >
             TAP TO ENABLE AUDIO
           </button>
         </div>

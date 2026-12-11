@@ -1,10 +1,11 @@
 import { nextQuantizeCycle } from "../../engine/quantize";
-import type { Pad } from "../../state/types";
+import type { Pad, Quantize } from "../../state/types";
 
 /**
- * Quantized selection state for the Play screen. Pure logic: no engine, no
- * audio, no timers. The UI calls tapPad()/launchScene() on gesture, applies the
- * `target` program, and calls settleSelection() from the engine clock.
+ * Multi-pad selection state for the Play screen. Pure logic: no engine, no
+ * audio, no timers. Users can select and layer as many pads as they want
+ * simultaneously across any columns and rows without one pad blocking or
+ * replacing another.
  */
 
 export interface PendingChange {
@@ -15,21 +16,33 @@ export interface PendingChange {
 }
 
 export interface PlaySelection {
-  /** pad ids that are audible right now (last settled program) */
+  /** pad ids that are audible right now */
   sounding: readonly string[];
-  /** pad ids that will become audible at the pending quantize point */
+  /** pad ids that will become audible once all pending quantize points settle */
   target: readonly string[];
+  /** latest pending change (kept for compatibility), or null if none pending */
   pending: PendingChange | null;
+  /** all concurrent pending pad/scene changes */
+  pendingList?: readonly PendingChange[];
 }
 
 export function emptySelection(): PlaySelection {
-  return { sounding: [], target: [], pending: null };
+  return { sounding: [], target: [], pending: null, pendingList: [] };
+}
+
+function getPendingList(selection: PlaySelection): readonly PendingChange[] {
+  if (selection.pendingList) return selection.pendingList;
+  return selection.pending ? [selection.pending] : [];
+}
+
+function dedupe(ids: readonly string[]): string[] {
+  return [...new Set(ids)];
 }
 
 /**
- * Tap a pad. SINGLE-SELECTION: the tapped pad becomes the only pad that plays —
- * everything else (any column, any row) stops at the same quantize boundary.
- * Tapping the pad that is already queued cancels the queued change.
+ * Tap a pad. MULTI-SELECTION: tapping an idle pad adds it alongside every other
+ * active/queued pad without stopping them. Tapping a playing pad stops only that
+ * pad. Tapping a queued pad cancels only that pad's queued transition.
  */
 export function tapPad(
   selection: PlaySelection,
@@ -37,56 +50,140 @@ export function tapPad(
   _pads: readonly Pad[],
   nowCycle: number,
 ): PlaySelection {
-  const inTarget = selection.target.includes(pad.id);
-  const isSounding = selection.sounding.includes(pad.id);
+  const pendingList = getPendingList(selection);
+  const existingPending = pendingList.find((item) => item.padId === pad.id);
 
-  // Tapping the pad that is waiting (start or stop) cancels the pending change.
-  if (selection.pending?.padId === pad.id) {
-    return { ...selection, target: selection.sounding, pending: null };
-  }
-  // Tapping a currently sounding pad that a pending change would replace also
-  // cancels that pending change instead of queuing a second one.
-  if (!inTarget && isSounding) {
-    return { ...selection, target: selection.sounding, pending: null };
-  }
-  if (!inTarget) {
+  // Tapping a pad that is waiting (start or stop) cancels only that pad's pending change.
+  if (existingPending) {
+    const nextPendingList = pendingList.filter((item) => item.padId !== pad.id);
+    const isSounding = selection.sounding.includes(pad.id);
+    const nextTarget = isSounding
+      ? dedupe([...selection.target, pad.id])
+      : selection.target.filter((id) => id !== pad.id);
     return {
-      ...selection,
-      target: [pad.id],
-      pending: { padId: pad.id, action: "start", atCycle: nextQuantizeCycle(nowCycle, pad.quantize) },
+      sounding: selection.sounding,
+      target: nextTarget,
+      pending: nextPendingList.at(-1) ?? null,
+      pendingList: nextPendingList,
     };
   }
 
-  const target = selection.target.filter((id) => id !== pad.id);
+  const inTarget = selection.target.includes(pad.id);
+  const atCycle = nextQuantizeCycle(nowCycle, pad.quantize);
+  const immediate = pad.quantize === "now" || atCycle <= nowCycle;
+
+  // Turn ON: layer this pad on top of any already sounding/targeted pads.
+  if (!inTarget) {
+    const nextTarget = dedupe([...selection.target, pad.id]);
+    if (immediate) {
+      const nextSounding = dedupe([...selection.sounding, pad.id]);
+      return {
+        sounding: nextSounding,
+        target: nextTarget,
+        pending: pendingList.at(-1) ?? null,
+        pendingList,
+      };
+    }
+    const change: PendingChange = { padId: pad.id, action: "start", atCycle };
+    const nextPendingList = [...pendingList, change];
+    return {
+      sounding: selection.sounding,
+      target: nextTarget,
+      pending: change,
+      pendingList: nextPendingList,
+    };
+  }
+
+  // Turn OFF: stop only this pad, keeping all other active pads running.
+  const nextTarget = selection.target.filter((id) => id !== pad.id);
+  if (immediate) {
+    const nextSounding = selection.sounding.filter((id) => id !== pad.id);
+    return {
+      sounding: nextSounding,
+      target: nextTarget,
+      pending: pendingList.at(-1) ?? null,
+      pendingList,
+    };
+  }
+  const change: PendingChange = { padId: pad.id, action: "stop", atCycle };
+  const nextPendingList = [...pendingList, change];
   return {
-    ...selection,
-    target,
-    pending: { padId: pad.id, action: "stop", atCycle: nextQuantizeCycle(nowCycle, pad.quantize) },
+    sounding: selection.sounding,
+    target: nextTarget,
+    pending: change,
+    pendingList: nextPendingList,
   };
 }
 
-/** Launch a whole row (scene). Replaces the set of active pads. */
+/** Launch a whole row (scene). Replaces the active set with that scene's pads. */
 export function launchScene(
   selection: PlaySelection,
   pads: readonly Pad[],
   row: number,
   nowCycle: number,
+  quantizeOverride?: Quantize,
 ): PlaySelection {
-  const target = pads
+  const rowPads = pads
     .filter((pad) => pad.row === row)
-    .sort((a, b) => a.col - b.col)
-    .map((pad) => pad.id);
+    .sort((a, b) => a.col - b.col);
+  const target = rowPads.map((pad) => pad.id);
+  const quantize: Quantize =
+    quantizeOverride ??
+    (rowPads.length > 0 && rowPads.every((pad) => pad.quantize === "now") ? "now" : "cycle");
+  const atCycle = nextQuantizeCycle(nowCycle, quantize);
+
+  if (quantize === "now" || atCycle <= nowCycle) {
+    return {
+      sounding: target,
+      target,
+      pending: null,
+      pendingList: [],
+    };
+  }
+
+  const change: PendingChange = { padId: `scene:${row}`, action: "start", atCycle };
   return {
-    ...selection,
+    sounding: selection.sounding,
     target,
-    pending: { padId: `scene:${row}`, action: "start", atCycle: nextQuantizeCycle(nowCycle, "cycle") },
+    pending: change,
+    pendingList: [change],
   };
 }
 
-/** Promote the target to sounding once the quantize point has arrived. */
+/** Promote any pending changes whose quantize point has arrived. */
 export function settleSelection(selection: PlaySelection, cycle: number): PlaySelection {
-  if (!selection.pending || cycle < selection.pending.atCycle) return selection;
-  return { sounding: selection.target, target: selection.target, pending: null };
+  const pendingList = getPendingList(selection);
+  if (pendingList.length === 0) return selection;
+
+  const due = pendingList.filter((item) => cycle >= item.atCycle);
+  if (due.length === 0) return selection;
+
+  const remaining = pendingList.filter((item) => cycle < item.atCycle);
+  let nextSounding = [...selection.sounding];
+
+  for (const item of due) {
+    if (item.padId.startsWith("scene:")) {
+      const remainingStartIds = new Set(
+        remaining.filter((r) => r.action === "start").map((r) => r.padId),
+      );
+      nextSounding = selection.target.filter((id) => !remainingStartIds.has(id));
+    } else if (item.action === "start") {
+      if (selection.target.includes(item.padId) && !nextSounding.includes(item.padId)) {
+        nextSounding.push(item.padId);
+      }
+    } else if (item.action === "stop") {
+      if (!selection.target.includes(item.padId)) {
+        nextSounding = nextSounding.filter((id) => id !== item.padId);
+      }
+    }
+  }
+
+  return {
+    sounding: nextSounding,
+    target: selection.target,
+    pending: remaining.at(-1) ?? null,
+    pendingList: remaining,
+  };
 }
 
 /** Visual state for a pad, excluding transient press feedback (CSS :active). */
@@ -94,7 +191,8 @@ export function padPlayState(
   padId: string,
   selection: PlaySelection,
 ): "idle" | "queued" | "playing" {
-  if (selection.pending?.padId === padId) return "queued";
+  const pendingList = getPendingList(selection);
+  if (pendingList.some((item) => item.padId === padId)) return "queued";
   return selection.sounding.includes(padId) ? "playing" : "idle";
 }
 
@@ -106,7 +204,7 @@ export function isSceneActive(
 ): boolean {
   const rowIds = pads.filter((pad) => pad.row === row).map((pad) => pad.id);
   return (
-    !selection.pending &&
+    getPendingList(selection).length === 0 &&
     rowIds.length > 0 &&
     rowIds.every((id) => selection.sounding.includes(id)) &&
     rowIds.length === selection.sounding.length

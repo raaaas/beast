@@ -16,11 +16,12 @@ describe("M8 rendered accessibility audit", () => {
     render(<App store={new MemoryProjectStore()} />);
     const nav = screen.getByRole("navigation");
     const violations: string[] = [];
-    for (const tab of ["PLAY", "CODE", "LIBRARY", "MIXER", "AI", "SET"]) {
+    for (const tab of ["DAW", "PLAY", "CODE", "LIBRARY", "MIXER", "AI", "SET"]) {
       fireEvent.click(within(nav).getByRole("button", { name: tab }));
-      for (const element of document.querySelectorAll<HTMLElement>("[class]")) {
-        for (const match of element.className.matchAll(/text-\[(\d+)px\]/g)) {
-          if (Number(match[1]) < 12) violations.push(`${tab}: ${element.className}`);
+      for (const element of document.querySelectorAll<Element>("[class]")) {
+        const cls = element.getAttribute("class") ?? "";
+        for (const match of cls.matchAll(/text-\[(\d+)px\]/g)) {
+          if (Number(match[1]) < 12) violations.push(`${tab}: ${cls}`);
         }
       }
       for (const control of document.querySelectorAll<HTMLElement>(

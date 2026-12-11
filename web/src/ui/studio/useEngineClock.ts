@@ -27,7 +27,7 @@ export function useEngineClock({
       const previous = clockRef.current;
       clockRef.current = { cycle, pos };
       if (previous.cycle !== cycle || Math.abs(previous.pos - pos) >= 0.01) setClock({ cycle, pos });
-      const settled = settleSelection(selectionRef.current, cycle);
+      const settled = settleSelection(selectionRef.current, cycle + pos);
       if (settled !== selectionRef.current) updateSelection(settled);
     });
     const offLatency = engine.onLatency((sample: LatencySample) => {

@@ -66,6 +66,13 @@ export function beatAt(now: number, t0: number, bpm: number): LPBeat {
   return { bar, beat, pos };
 }
 
+/** Phase-locked buffer offset (in seconds) so newly triggered loops sync instantly to the running beat grid. */
+export function phaseLockedOffset(at: number, t0: number, rate: number, bufDur: number): number {
+  if (bufDur <= 0 || rate <= 0) return 0;
+  const elapsed = Math.max(0, at - t0) * rate;
+  return elapsed % bufDur;
+}
+
 // ---------- misc helpers ----------
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -156,6 +163,7 @@ interface Voice {
   rate: number;
   bufDur: number;
   startAt: number;
+  offset: number;
   stopped: boolean;
 }
 
@@ -169,7 +177,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
   private ctx: AudioContext | null = null;
   private g: Graph | null = null;
   private ready = false;
-  private bpm = 138;
+  private bpm = 140;
   private t0 = 0;
   private timer: number | null = null;
   private fx: LPMasterFx = { filter: 1, reverb: 0.25, delay: 0.18, drive: 0.06, stutter: false, gate: false, pan: 0 };
@@ -236,12 +244,13 @@ class LaunchpadEngine implements LaunchpadEngineApi {
   triggerPad(pad: LPPad, sample: LPSampleDef): void {
     const ctx = this.ctx;
     if (!ctx) return;
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     this.padCfg.set(pad.id, pad);
     if (pad.mode === "loop") {
       this.launchPad(pad, sample);
       return;
     }
-    this.startVoice(pad, sample, ctx.currentTime + 0.005, pad.mode === "hold");
+    this.startVoice(pad, sample, ctx.currentTime + 0.005, pad.mode === "hold", false);
   }
 
   /** release a hold pad — short fade so it never clicks */
@@ -251,15 +260,25 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     this.stopVoicesNow(padId, ctx.currentTime + 0.005, 0.06);
   }
 
-  /** queue a loop pad on the shared beat grid (quantized per pad) */
+  /** launch a loop pad on the shared beat grid — immediate & phase-locked when quantize is "off" */
   launchPad(pad: LPPad, sample: LPSampleDef): void {
     const ctx = this.ctx;
     if (!ctx) return;
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     this.padCfg.set(pad.id, pad);
     // already sounding or queued → leave it alone (toggle lives in the UI)
     if (this.isPadPlaying(pad.id) || this.queuedStarts.some((q) => q.pad.id === pad.id)) return;
     // a pending quantized stop is superseded by a re-launch
     this.queuedStops = this.queuedStops.filter((q) => q.padId !== pad.id);
+
+    if (pad.quantize === "off") {
+      const at = ctx.currentTime + 0.005;
+      const syncToExisting = this.hasActiveLoop();
+      if (!syncToExisting) this.t0 = at;
+      this.startVoice(pad, sample, at, true, syncToExisting);
+      return;
+    }
+
     const at = Math.max(nextGridTime(ctx.currentTime, this.t0, this.bpm, pad.quantize), ctx.currentTime + 0.005);
     this.queuedStarts.push({ pad, sample, at });
   }
@@ -294,6 +313,15 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     return (this.voices.get(padId)?.size ?? 0) > 0;
   }
 
+  private hasActiveLoop(): boolean {
+    for (const set of this.voices.values()) {
+      for (const v of set) {
+        if (v.loop && !v.stopped) return true;
+      }
+    }
+    return false;
+  }
+
   /** audible loop pads report loop-cycle progress 0..1 (oneshots: elapsed fraction) */
   padProgress(padId: string): number {
     const { ctx } = this;
@@ -301,7 +329,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     if (!ctx || !set || set.size === 0) return 0;
     const v = set.values().next().value;
     if (!v || v.bufDur <= 0) return 0;
-    const elapsed = Math.max(0, ctx.currentTime - v.startAt) * v.rate;
+    const elapsed = Math.max(0, ctx.currentTime - v.startAt) * v.rate + v.offset;
     if (v.loop) return (elapsed % v.bufDur) / v.bufDur;
     return clamp(elapsed / v.bufDur, 0, 1);
   }
@@ -588,7 +616,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     return rev;
   }
 
-  private startVoice(pad: LPPad, sample: LPSampleDef, at: number, loop: boolean): void {
+  private startVoice(pad: LPPad, sample: LPSampleDef, at: number, loop: boolean, phaseLock = false): void {
     const ctx = this.ctx;
     const g = this.g;
     if (!ctx || !g) return;
@@ -596,6 +624,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
       const buf = this.bufferFor(sample, pad.reverse);
       if (!buf) return;
       const rate = Math.pow(2, clamp(pad.pitch, -12, 12) / 12);
+      const offset = loop && phaseLock ? phaseLockedOffset(at, this.t0, rate, buf.duration) : 0;
 
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -646,7 +675,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
         send.connect(g.sendBus);
       }
 
-      src.start(at);
+      src.start(at, offset);
       const voice: Voice = {
         padId: pad.id,
         src,
@@ -655,6 +684,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
         rate,
         bufDur: buf.duration,
         startAt: at,
+        offset,
         stopped: false,
       };
       src.onended = () => this.endVoice(voice);
@@ -670,13 +700,23 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     }
   }
 
-  /** fade + stop every voice of a pad at `at` (immediate-ish). */
+  /** fade + stop every voice of a pad at `at` (immediate UI toggle + click-free fade tail). */
   private stopVoicesNow(padId: string, at: number, fade = 0.04): void {
     const set = this.voices.get(padId);
     if (!set) return;
+    this.voices.delete(padId);
     for (const v of set) {
       if (v.stopped) continue;
       v.stopped = true;
+      v.src.onended = () => {
+        try {
+          v.src.onended = null;
+          v.src.disconnect();
+          v.gain.disconnect();
+        } catch {
+          // ignore double-disconnect
+        }
+      };
       try {
         v.gain.gain.cancelScheduledValues(at);
         v.gain.gain.setTargetAtTime(0, at, Math.max(0.005, fade / 3));
@@ -685,6 +725,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
         // already stopped
       }
     }
+    for (const cb of this.padCbs) this.safeCall(() => cb(padId, false));
   }
 
   private endVoice(voice: Voice): void {

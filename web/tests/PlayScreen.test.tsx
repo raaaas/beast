@@ -93,29 +93,40 @@ const LATENCY: LatencySample = {
   at: 0,
 };
 
-describe("PlayScreen (quantized pad UI)", () => {
-  it("shows queued until the next cycle, then playing", () => {
+describe("PlayScreen (multi-pad Solar Horizon UI)", () => {
+  it("plays multiple pads simultaneously across columns and within the same column", () => {
     const engine = new FakeEngine();
     render(<PlayScreen engine={engine} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
+    fireEvent.click(screen.getByRole("button", { name: /PSY KICK, drums, idle/ }));
     expect(engine.resumed).toBeGreaterThan(0);
-    expect(screen.getByText("Queued")).toBeTruthy();
-    expect(engine.applied[0]).toContain('$: (s("white*8")');
-    expect(engine.applied[0]).toContain(".gain(0.75)");
+    expect(screen.getByRole("button", { name: /PSY KICK, drums, playing/ })).toBeTruthy();
 
-    act(() => engine.emit(3.5, 0.5));
-    expect(screen.getByText("Queued")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /SHMR HATS, drums, idle/ }));
+    fireEvent.click(screen.getByRole("button", { name: /BLD KICK, drums, idle/ }));
+    fireEvent.click(screen.getByRole("button", { name: /ATMOS PAD, synth, idle/ }));
 
-    act(() => engine.emit(4, 0));
-    expect(screen.queryByText("Queued")).toBeNull();
-    expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
+    // All four pads play simultaneously without blocking or cancelling each other
+    expect(screen.getByRole("button", { name: /PSY KICK, drums, playing/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /SHMR HATS, drums, playing/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /BLD KICK, drums, playing/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /ATMOS PAD, synth, playing/ })).toBeTruthy();
+
+    const lastProgram = engine.applied.at(-1) ?? "";
+    expect(lastProgram.split("\n").filter((l) => l.startsWith("$:"))).toHaveLength(4);
+
+    // Tapping one active pad stops ONLY that pad
+    fireEvent.click(screen.getByRole("button", { name: /SHMR HATS, drums, playing/ }));
+    expect(screen.getByRole("button", { name: /SHMR HATS, drums, idle/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /PSY KICK, drums, playing/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /BLD KICK, drums, playing/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /ATMOS PAD, synth, playing/ })).toBeTruthy();
   });
 
   it("shows measured latency in the transport status chip while running", () => {
     const engine = new FakeEngine();
     render(<PlayScreen engine={engine} />);
-    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
+    fireEvent.click(screen.getByRole("button", { name: /SHMR HATS, drums, idle/ }));
     act(() => engine.emitLatency(LATENCY));
     expect(screen.getByText("LAT 1480 MS")).toBeTruthy();
   });
@@ -139,61 +150,56 @@ describe("PlayScreen (quantized pad UI)", () => {
     fireEvent.input(input, { target: { value: "999" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(engine.bpms).toEqual([]);
-    expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("132");
+    expect(screen.getByRole("button", { name: "Edit BPM" }).textContent).toContain("140");
   });
 
   it("STOP clears pads and a pad tap restarts the transport", async () => {
     const engine = new FakeEngine();
     render(<PlayScreen engine={engine} />);
-    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
-    act(() => engine.emit(4, 0));
-    expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /SHMR HATS, drums, idle/ }));
+    expect(screen.getByRole("button", { name: /SHMR HATS, drums, playing/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Stop transport" }));
     expect(engine.stopped).toBe(true);
     expect(screen.getByRole("status").textContent).toContain("STOPPED");
-    expect(screen.queryByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /SHMR HATS, drums, playing/ })).toBeNull();
     expect((screen.getByRole("button", { name: "Stop transport" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Pause transport" }) as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
+    fireEvent.click(screen.getByRole("button", { name: /SHMR HATS, drums, idle/ }));
     expect(engine.resumed).toBeGreaterThan(0);
-    expect((engine.applied.at(-1) ?? "")).toContain('$: (s("white*8")');
-    expect(screen.getByText("Queued")).toBeTruthy();
-    act(() => engine.emit(5, 0));
-    expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
+    expect((engine.applied.at(-1) ?? "")).toContain('$: (s("~ white ~ white")');
+    expect(screen.getByRole("button", { name: /SHMR HATS, drums, playing/ })).toBeTruthy();
   });
 
   it("PAUSE keeps pads and resume continues them", async () => {
     const engine = new FakeEngine();
     render(<PlayScreen engine={engine} />);
-    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
-    act(() => engine.emit(4, 0));
+    fireEvent.click(screen.getByRole("button", { name: /SHMR HATS, drums, idle/ }));
 
     fireEvent.click(screen.getByRole("button", { name: "Pause transport" }));
     await waitFor(() => expect(engine.paused).toBe(true));
     expect(screen.getByRole("status").textContent).toContain("PAUSED");
     expect((screen.getByRole("button", { name: "Stop transport" }) as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /SHMR HATS, drums, playing/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Resume transport" }));
     await waitFor(() => expect(engine.paused).toBe(false));
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByRole("button", { name: /OFFBEAT, drums, playing/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /SHMR HATS, drums, playing/ })).toBeTruthy();
   });
 
   it("a pad tap during pause auto-resumes", async () => {
     const engine = new FakeEngine();
     render(<PlayScreen engine={engine} />);
-    fireEvent.click(screen.getByRole("button", { name: /OFFBEAT, drums, idle/ }));
-    act(() => engine.emit(4, 0));
+    fireEvent.click(screen.getByRole("button", { name: /SHMR HATS, drums, idle/ }));
     fireEvent.click(screen.getByRole("button", { name: "Pause transport" }));
     await waitFor(() => expect(engine.paused).toBe(true));
 
-    fireEvent.click(screen.getByRole("button", { name: /PAD WARM, synth, idle/ }));
+    fireEvent.click(screen.getByRole("button", { name: /ATMOS PAD, synth, idle/ }));
     await waitFor(() => expect(engine.paused).toBe(false));
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByText("Queued")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /ATMOS PAD, synth, playing/ })).toBeTruthy();
   });
 
   it("panic fades, hushes, and starts the safe loop", async () => {
@@ -207,7 +213,7 @@ describe("PlayScreen (quantized pad UI)", () => {
     const lastProgram = engine.applied.at(-1) ?? "";
     expect(lastProgram).toContain('$: (s("sbd*4")');
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /KICK 4X4, drums, playing/ })).toBeTruthy(),
+      expect(screen.getByRole("button", { name: /PSY KICK, drums, playing/ })).toBeTruthy(),
     );
   });
 });

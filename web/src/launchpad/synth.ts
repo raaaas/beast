@@ -1100,6 +1100,249 @@ function loopHypno(ctx: OfflineAudioContext, bpm: number): void {
   }
 }
 
+// SOLAR HORIZON (PSY 2026 · 140 BPM · F# PHRYGIAN DOMINANT) STEM LOOPS (12) ----
+
+function midiHz(midi: number): number {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+function shKickLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  for (let i = 0; i < 4; i++) {
+    clubKick(ctx.destination, i * spb, {
+      fStart: 1050,
+      fMid: 92,
+      fSub: 46.25, // F#1 tuned psy kick
+      pitchMs: 14,
+      dur: 0.19,
+      click: 0.84,
+      drive: 2.3,
+      peak: 0.96,
+    });
+  }
+}
+
+function shHatsLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  const s16 = spb / 4;
+  for (let beat = 0; beat < 4; beat++) {
+    const t = beat * spb;
+    technoHat(ctx.destination, t + s16 * 1, 0.025, 0.32, false);
+    technoHat(ctx.destination, t + s16 * 2, 0.11, 0.56, true);
+    technoHat(ctx.destination, t + s16 * 3, 0.028, 0.38, false);
+  }
+  clap909(ctx.destination, spb, 0.68, 0.22);
+  clap909(ctx.destination, 3 * spb, 0.72, 0.22);
+}
+
+function shSnareRollLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  const s16 = spb / 4;
+  const bus = softClipBus(ctx, ctx.destination, 2.4);
+  const hits = [0, 2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15];
+  hits.forEach((step, idx) => {
+    const t = step * s16;
+    const intensity = 0.42 + (idx / (hits.length - 1)) * 0.56;
+    const o = osc(ctx, "triangle", 250 + idx * 14);
+    o.frequency.exponentialRampToValueAtTime(140, t + 0.045);
+    o.connect(env(bus, t, intensity * 0.72, 0.001, 0.09));
+    start(o, t, 0.11);
+    stereoNoiseHit(bus, t, 0.095, "bandpass", 1900 + idx * 180, 0.9, intensity * 0.85, 0.001, 0.85);
+  });
+}
+
+function shClimaxRideLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  const s16 = spb / 4;
+  for (let beat = 0; beat < 4; beat++) {
+    const t = beat * spb;
+    technoHat(ctx.destination, t + spb * 0.5, 0.24, 0.56, true);
+    const bell = osc(ctx, "sine", 4186);
+    bell.connect(env(ctx.destination, t + spb * 0.5, 0.14, 0.001, 0.22));
+    start(bell, t + spb * 0.5, 0.26);
+  }
+  // Turnaround tom cascade on beat 4
+  const toms = [
+    [2.5, 220, 115],
+    [2.75, 195, 102],
+    [3.25, 165, 86],
+    [3.5, 145, 74],
+  ] as const;
+  for (const [b, f0, f1] of toms) {
+    const t = b * spb;
+    const o = osc(ctx, "sine", f0);
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + 0.12);
+    o.connect(env(ctx.destination, t, 0.72, 0.002, s16 * 1.4));
+    start(o, t, 0.18);
+  }
+}
+
+function shBassBuildLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  const s16 = spb / 4;
+  const notes = [42, 42, 42, 42, 42, 42, 42, 43, 42, 42, 46, 49]; // F#1 Phrygian sweep
+  let idx = 0;
+  for (let beat = 0; beat < 4; beat++) {
+    for (let sub = 1; sub <= 3; sub++) {
+      const t = beat * spb + sub * s16;
+      const frac = idx / (notes.length - 1);
+      const cutoff = 520 + frac * 2600;
+      const midi = notes[idx] ?? 42;
+      psyBassHit(ctx.destination, t, midiHz(midi), s16 * 0.88, cutoff, 150, 5.2 + frac * 2.5, 0.68 + frac * 0.24);
+      idx++;
+    }
+  }
+}
+
+function shBassDropLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  const s16 = spb / 4;
+  // Rolling K-B-B-B F#1 bassline from Solar Horizon Drop A
+  const phrase: Array<[number, number, number]> = [
+    [0.25, 42, 0.82], [0.5, 42, 0.96], [0.75, 42, 0.86],
+    [1.25, 42, 0.82], [1.5, 42, 0.96], [1.75, 42, 0.86],
+    [2.25, 42, 0.84], [2.5, 43, 1.0], [2.75, 42, 0.88],
+    [3.25, 42, 0.84], [3.5, 46, 0.98], [3.75, 49, 0.94],
+  ];
+  for (const [b, midi, peak] of phrase) {
+    psyBassHit(ctx.destination, b * spb, midiHz(midi), s16 * 0.9, 2800, 175, 5.8, peak * 0.86);
+  }
+}
+
+function shAcid303Loop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  const s16 = spb / 4;
+  const dry = softClipBus(ctx, ctx.destination, 3.6, 0.3);
+  addStereoEcho(ctx, dry, ctx.destination, spb * 0.75, spb * 0.5, 0.42, 0.42, 4200);
+  // 303 Phrygian Acid Line (F#3, G3, A#3, C#4, D4)
+  const notes: Array<[number, number, number]> = [
+    [0, 54, 1800], [0.5, 55, 2400], [1, 58, 3000], [1.75, 61, 3600],
+    [2.5, 58, 2600], [3, 55, 3100], [3.5, 54, 3800],
+  ];
+  notes.forEach(([b, midi, cutoff], idx) => {
+    const t = b * spb;
+    const lp = filt(ctx, "lowpass", cutoff, 13.2);
+    lp.frequency.setValueAtTime(cutoff, t);
+    lp.frequency.exponentialRampToValueAtTime(260, t + s16 * 1.4);
+    const p = panNode(ctx, idx % 2 === 0 ? -0.35 : 0.35);
+    lp.connect(p);
+    p.connect(env(dry, t, 0.56, 0.003, s16 * 1.5));
+    const o = osc(ctx, "sawtooth", midiHz(midi));
+    o.connect(lp);
+    start(o, t, s16 * 1.8);
+  });
+}
+
+function shFmLeadLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  const dry = ctx.createGain();
+  dry.connect(ctx.destination);
+  addStereoEcho(ctx, dry, ctx.destination, spb * 0.75, spb * 0.5, 0.44, 0.45, 4800);
+  // Solar Horizon FM Hook (F#4, A#4, C#5, D5, C#5)
+  const notes: Array<[number, number, number]> = [
+    [0, 66, -0.35], [0.75, 70, 0.35], [1.5, 73, -0.2], [2.5, 74, 0.3], [3.25, 73, 0],
+  ];
+  for (const [b, midi, pan] of notes) {
+    const t = b * spb;
+    const hz = midiHz(midi);
+    const lp = filt(ctx, "lowpass", 3800, 5.2);
+    lp.frequency.setValueAtTime(3800, t);
+    lp.frequency.exponentialRampToValueAtTime(750, t + spb * 0.48);
+    const p = panNode(ctx, pan);
+    lp.connect(p);
+    p.connect(env(dry, t, 0.34, 0.005, spb * 0.48));
+    for (const det of [-11, 11]) {
+      const o = osc(ctx, "sawtooth", hz);
+      o.detune.value = det;
+      o.connect(lp);
+      start(o, t, spb * 0.55);
+    }
+  }
+}
+
+function shAtmosPadLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const dur = barSeconds(bpm);
+  const dry = ctx.createGain();
+  dry.connect(ctx.destination);
+  addReverb(ctx, dry, ctx.destination, 1.6, 0.58, 3800, 180);
+
+  const lp = filt(ctx, "lowpass", 1800, 2.4);
+  lp.frequency.setValueAtTime(620, 0);
+  lp.frequency.linearRampToValueAtTime(2200, dur * 0.5);
+  lp.frequency.linearRampToValueAtTime(680, dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.01, 0);
+  g.gain.linearRampToValueAtTime(0.26, 0.08);
+  g.gain.setValueAtTime(0.26, dur - 0.08);
+  g.gain.linearRampToValueAtTime(0.01, dur);
+  lp.connect(g);
+  g.connect(dry);
+
+  // F# major / Phrygian Dominant pad triad [F#3, A#3, C#4] -> G major [G3, B3, D4]
+  const chordA = [54, 58, 61];
+  const chordB = [55, 59, 62];
+  chordA.forEach((m, i) => {
+    const o = osc(ctx, "sawtooth", midiHz(m));
+    o.detune.value = (i - 1) * 9;
+    const p = panNode(ctx, (i - 1) * 0.55);
+    o.connect(p);
+    p.connect(lp);
+    o.start(0);
+    o.stop(dur * 0.52);
+  });
+  chordB.forEach((m, i) => {
+    const o = osc(ctx, "sawtooth", midiHz(m));
+    o.detune.value = (i - 1) * 9;
+    const p = panNode(ctx, (i - 1) * 0.55);
+    o.connect(p);
+    p.connect(lp);
+    o.start(dur * 0.5);
+    o.stop(dur);
+  });
+}
+
+function shGateArpLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  const s16 = spb / 4;
+  const dry = ctx.createGain();
+  dry.connect(ctx.destination);
+  addStereoEcho(ctx, dry, ctx.destination, spb * 0.5, spb * 0.75, 0.4, 0.38, 4600);
+  // Cyber Gate Euphoria Arp (16th notes in F# Phrygian Dominant)
+  const seq = [66, 70, 73, 78, 73, 70, 67, 74, 66, 70, 73, 78, 79, 78, 74, 73];
+  seq.forEach((midi, i) => {
+    const t = i * s16;
+    const lp = filt(ctx, "lowpass", 3400, 4.4);
+    lp.frequency.exponentialRampToValueAtTime(640, t + s16 * 0.85);
+    const p = panNode(ctx, i % 2 === 0 ? -0.45 : 0.45);
+    lp.connect(p);
+    p.connect(env(dry, t, 0.36, 0.003, s16 * 0.82));
+    const o = osc(ctx, "square", midiHz(midi));
+    o.connect(lp);
+    start(o, t, s16 * 0.95);
+  });
+}
+
+function shIntroPercLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  for (let i = 0; i < 4; i++) {
+    technoHat(ctx.destination, (i + 0.5) * spb, 0.055, 0.36, false);
+  }
+  psyFmSquelch(ctx.destination, spb * 1.75, midiHz(66), spb * 0.35, 3.6, 1700, 0.44);
+  psyFmSquelch(ctx.destination, spb * 3.75, midiHz(73), spb * 0.3, 4.2, 2000, 0.48);
+}
+
+function shSubPulseLoop(ctx: OfflineAudioContext, bpm: number): void {
+  const spb = 60 / bpm;
+  const bus = softClipBus(ctx, ctx.destination, 1.8);
+  for (let i = 0; i < 4; i++) {
+    const t = (i + 0.5) * spb;
+    const o = osc(ctx, "sine", midiHz(42)); // F#1 sub pulse
+    o.connect(env(bus, t, 0.72, 0.008, spb * 0.42));
+    start(o, t, spb * 0.48);
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 /** Modern club bank: 58 studio-rendered Techno / Psytrance / Dark Psy / Acid generators. */
@@ -1170,6 +1413,19 @@ export const SYNTH_SPECS: SynthSpec[] = [
   { id: "loopHouse", name: "ACID 303L", category: "loops", genre: "acid", description: "Driving 909 + resonant 303 acid warehouse loop", color: COL_LOOP, seconds: 0, render: loopHouse },
   { id: "loopIndus", name: "INDUS 145", category: "loops", genre: "techno", description: "Hard industrial warehouse saturated techno loop", color: COL_LOOP, seconds: 0, render: loopIndustrial },
   { id: "loopHypno", name: "HYPNO DUB", category: "loops", genre: "techno", description: "Hypnotic dub techno loop with echoed minor stabs", color: COL_LOOP, seconds: 0, render: loopHypno },
+
+  { id: "shKick", name: "SH KICK", category: "loops", genre: "psytrance", description: "Solar Horizon 140 BPM F#-tuned mainstage psy kick loop", color: COL_KICK, seconds: 0, render: shKickLoop },
+  { id: "shHats", name: "SH HATS", category: "loops", genre: "psytrance", description: "Solar Horizon 16th 909 hats & psy clap drive loop", color: COL_HAT, seconds: 0, render: shHatsLoop },
+  { id: "shSnareRoll", name: "SH ROLL", category: "loops", genre: "psytrance", description: "Solar Horizon accelerating 16th tension snare roll loop", color: COL_SNARE, seconds: 0, render: shSnareRollLoop },
+  { id: "shClimaxRide", name: "SH RIDE", category: "loops", genre: "psytrance", description: "Solar Horizon peak climax 909 ride & tom cascade loop", color: COL_PERC, seconds: 0, render: shClimaxRideLoop },
+  { id: "shBassBuild", name: "SH BSWP", category: "loops", genre: "psytrance", description: "Solar Horizon rising lowpass K-B-B-B bass filter sweep", color: COL_BASS, seconds: 0, render: shBassBuildLoop },
+  { id: "shBassDrop", name: "SH BASS", category: "loops", genre: "psytrance", description: "Solar Horizon rolling K-B-B-B F#1 psy bassline loop", color: COL_BASS, seconds: 0, render: shBassDropLoop },
+  { id: "shAcid303", name: "SH ACID", category: "loops", genre: "acid", description: "Solar Horizon resonant F# Phrygian 303 acid squelch loop", color: "#ffb020", seconds: 0, render: shAcid303Loop },
+  { id: "shFmLead", name: "SH LEAD", category: "loops", genre: "psytrance", description: "Solar Horizon futuristic stereo FM hook loop", color: COL_MEL, seconds: 0, render: shFmLeadLoop },
+  { id: "shAtmosPad", name: "SH PAD", category: "loops", genre: "psytrance", description: "Solar Horizon F# Phrygian cathedral atmos pad loop", color: COL_FX, seconds: 0, render: shAtmosPadLoop },
+  { id: "shGateArp", name: "SH ARP", category: "loops", genre: "psytrance", description: "Solar Horizon cyber gate 16th euphoria arpeggio loop", color: COL_MEL, seconds: 0, render: shGateArpLoop },
+  { id: "shIntroPerc", name: "SH ZAPS", category: "loops", genre: "psytrance", description: "Solar Horizon intro shimmer hats & stereo FM zaps loop", color: COL_SNARE, seconds: 0, render: shIntroPercLoop },
+  { id: "shSubPulse", name: "SH SUB", category: "loops", genre: "psytrance", description: "Solar Horizon deep F#1 offbeat sub pulse loop", color: COL_BASS, seconds: 0, render: shSubPulseLoop },
 ];
 
 function barSeconds(bpm: number): number {
@@ -1179,7 +1435,7 @@ function barSeconds(bpm: number): number {
 /**
  * Render the whole modern club bank in stereo. Loop samples are cut to exactly one bar at `bpm`.
  */
-export async function buildSynthBank(bpm = 138): Promise<Map<string, AudioBuffer>> {
+export async function buildSynthBank(bpm = 140): Promise<Map<string, AudioBuffer>> {
   const bank = new Map<string, AudioBuffer>();
   if (typeof OfflineAudioContext === "undefined") return bank;
   const jobs = SYNTH_SPECS.map(async (spec) => {

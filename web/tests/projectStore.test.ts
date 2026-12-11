@@ -78,7 +78,7 @@ describe("MemoryProjectStore", () => {
     project.pads[0]!.label = "MUTATED";
 
     const loaded = await store.load();
-    expect(loaded?.project.master.bpm).toBe(132);
+    expect(loaded?.project.master.bpm).toBe(140);
     expect(loaded?.project.pads[0]?.label).not.toBe("MUTATED");
 
     if (!loaded) throw new Error("expected a saved project");

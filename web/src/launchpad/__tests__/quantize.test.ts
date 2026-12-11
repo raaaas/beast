@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beatAt, cutoffHz, masterFilterHz, nextGridTime, secondsPerBeat } from "../engine";
+import { beatAt, cutoffHz, masterFilterHz, nextGridTime, phaseLockedOffset, secondsPerBeat } from "../engine";
 
 // bpm 120 => 0.5s per beat, 2s per bar
 const BPM = 120;
@@ -71,5 +71,21 @@ describe("filter mappings", () => {
   it("maps master filter 0..1 to ~200Hz..18kHz exponentially", () => {
     expect(masterFilterHz(0)).toBeCloseTo(200, 0);
     expect(masterFilterHz(1)).toBeCloseTo(18000, 0);
+  });
+});
+
+describe("phaseLockedOffset", () => {
+  it("aligns a newly triggered loop buffer to the shared beat clock", () => {
+    // 1-bar loop at 120 BPM = 2.0s; launched 0.75s after t0 -> offset 0.75s
+    expect(phaseLockedOffset(10.75, 10, 1, 2.0)).toBeCloseTo(0.75, 5);
+    // wraps cleanly across multiple bars
+    expect(phaseLockedOffset(15.25, 10, 1, 2.0)).toBeCloseTo(1.25, 5);
+    // scales by playback rate when pitched
+    expect(phaseLockedOffset(10.5, 10, 2, 2.0)).toBeCloseTo(1.0, 5);
+  });
+
+  it("returns 0 when elapsed time is non-positive or buffer duration is invalid", () => {
+    expect(phaseLockedOffset(9.5, 10, 1, 2.0)).toBe(0);
+    expect(phaseLockedOffset(10.5, 10, 1, 0)).toBe(0);
   });
 });

@@ -38,15 +38,11 @@ export function composeProgram(project: Project, activePadIds: readonly string[]
     .filter((pad) => wanted.has(pad.id))
     .sort((a, b) => a.col - b.col || a.row - b.row);
 
-  const usedColumns = new Set<number>();
   const lines: string[] = [];
 
   for (const pad of pads) {
-    // Spec section 4: a column plays at most one pad at a time.
-    if (usedColumns.has(pad.col)) continue;
     const channel = project.channels.find((candidate) => candidate.col === pad.col);
     if (!channel || !isChannelAudible(channel, anySolo)) continue;
-    usedColumns.add(pad.col);
     lines.push(padLine(pad, project, channel));
   }
 
