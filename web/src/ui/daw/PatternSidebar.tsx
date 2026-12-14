@@ -4,7 +4,9 @@ interface PatternSidebarProps {
   song: GsSong;
   selectedPatternId: string;
   selectedSynthId: string;
+  playingPatternId: string | null;
   onSelectPattern: (patternId: string) => void;
+  onPlayPattern: (patternId: string) => void;
   onSelectSynth: (synthId: string) => void;
   onAddPattern: (type: "synth" | "drums") => void;
   onClonePattern: (patternId: string) => void;
@@ -57,7 +59,9 @@ export function PatternSidebar({
   song,
   selectedPatternId,
   selectedSynthId,
+  playingPatternId,
   onSelectPattern,
+  onPlayPattern,
   onSelectSynth,
   onAddPattern,
   onClonePattern,
@@ -194,6 +198,19 @@ export function PatternSidebar({
                     {pat.type === "drums" ? "909" : "Synth"} · {noteCount} notes
                   </span>
                   <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onPlayPattern(pat.id)}
+                      aria-label={playingPatternId === pat.id ? `Stop ${pat.name}` : `Play ${pat.name}`}
+                      aria-pressed={playingPatternId === pat.id}
+                      class={`rounded border px-1.5 py-0.5 font-label text-xs font-semibold transition-colors ${
+                        playingPatternId === pat.id
+                          ? "border-primary bg-primary text-[#0A0B10]"
+                          : "border-primary/60 text-primary hover:bg-primary hover:text-[#0A0B10]"
+                      }`}
+                    >
+                      {playingPatternId === pat.id ? "Stop" : "Play"}
+                    </button>
                     <button
                       type="button"
                       onClick={() => onClonePattern(pat.id)}

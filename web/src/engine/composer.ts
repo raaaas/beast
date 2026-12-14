@@ -56,10 +56,27 @@ export function composeProgram(project: Project, activePadIds: readonly string[]
   return lines.join("\n");
 }
 
+/** Count active `$:` pattern layers in a composed Strudel program. */
+export function countProgramLayers(program: string): number {
+  if (!program || program.trim() === "silence") return 0;
+  let count = 0;
+  for (const line of program.split("\n")) {
+    if (line.trimStart().startsWith("$:")) count++;
+  }
+  return count;
+}
+
 function padLine(pad: Pad, project: Project, channel: Channel): string {
   // Master filter clamps channel low-pass so we never have to apply a second
   // (last-wins) lpf transform on top of the channel one.
   const cutoff = Math.min(channel.lpf, project.master.filter);
   const expression = pad.code.trim();
-  return `$: (${expression}).gain(${fmt(channel.gain)}).pan(${fmt(channel.pan)}).lpf(${fmt(cutoff)})`;
+  const hasOwnLpf = /\.lpf\s*\(/.test(expression);
+  // Preserve pad-level resonant filter sweeps when the mixer LPF is wide open (>= 17.9 kHz);
+  // apply channel/master cutoff whenever dialed down or when the pad has no own LPF.
+  const lpfPart = cutoff < 17900 || !hasOwnLpf ? `.lpf(${fmt(cutoff)})` : "";
+  // Isolate each mixer column on its own Superdough orbit so concurrent pads never collide
+  // on shared orbit delay/reverb buses.
+  const orbitPart = `.orbit(${pad.col + 1})`;
+  return `$: (${expression}).gain(${fmt(channel.gain)}).pan(${fmt(channel.pan)})${lpfPart}${orbitPart}`;
 }

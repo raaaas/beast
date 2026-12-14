@@ -85,7 +85,7 @@ export function AiScreen({
         <span class="font-mono text-xs text-on-surface-dim">{model.info().name}</span>
       </div>
 
-      {/* Full-width Studio Mode for Audio-to-Stems & Musical MIDI */}
+      {/* Audio-to-Stems & Musical MIDI */}
       {mode === "transcribe" ? (
         <TranscribePanel
           controller={controller}

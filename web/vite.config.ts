@@ -9,6 +9,8 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 3000,
     allowedHosts: true,
+    hmr: false,
+    ws: false,
   },
   resolve: {
     // @kabelsalat/web ships an ESM build ("module") and an IIFE file as "main".

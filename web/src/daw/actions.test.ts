@@ -40,7 +40,9 @@ import {
   createBerlinMidnightSong,
   createBlankSong,
   createGoaPsytranceSong,
+  createMidnightHorizonSong,
   createPsytrance2026Song,
+  createVelvetLoungeSong,
   getActiveSection,
 } from "./presets";
 import { collectNotesInWindow } from "./audioEngine";
@@ -257,3 +259,58 @@ test("Solar Horizon 2026 Psytrance demo has 16 bars, 4 sections, rising lowpass 
   assert.equal(midiSpecs.length, 6);
   assert.ok(midiSpecs.every((s) => s.notes.length > 0));
 });
+
+test("Midnight Horizon and Velvet Lounge real-world studio demos have complete arrangements, warm synths, and valid exports", () => {
+  const mh = createMidnightHorizonSong();
+  assert.equal(mh.bpm, 124);
+  assert.equal(mh.duration, 64);
+  assert.equal(mh.sections?.length, 4);
+  assert.equal(Object.keys(mh.tracks).length, 6);
+  assert.equal(Object.keys(mh.synths).length, 5);
+  assert.equal(Object.keys(mh.channels).length, 7);
+
+  // Zero raw square waves across flagship studio synths
+  for (const synth of Object.values(mh.synths)) {
+    for (const osc of synth.oscillators) {
+      assert.notEqual(osc.type, "square", `Synth ${synth.name} should stay warm analog`);
+    }
+  }
+
+  // Rising sub-bass lowpass sweep in build pattern
+  const buildKeys = Object.values(mh.patterns["pat-mh-bass-build"]!.keys).sort(
+    (a, b) => a.when - b.when,
+  );
+  assert.ok(buildKeys.length >= 16);
+  assert.ok(buildKeys[0]!.lowpass <= 0.3);
+  assert.ok(buildKeys[buildKeys.length - 1]!.lowpass >= 0.98);
+
+  // Chapters resolve and build energy across the 16-bar journey
+  assert.equal(getActiveSection(mh, 0)?.id, "mh-intro");
+  assert.equal(getActiveSection(mh, 20)?.id, "mh-build");
+  assert.equal(getActiveSection(mh, 36)?.id, "mh-drop");
+  assert.equal(getActiveSection(mh, 52)?.id, "mh-climax");
+
+  const introNotes = collectNotesInWindow(mh, "song", "", 0, 16);
+  const dropNotes = collectNotesInWindow(mh, "song", "", 32, 48);
+  const climaxNotes = collectNotesInWindow(mh, "song", "", 48, 64);
+  assert.ok(introNotes.length > 0);
+  assert.ok(dropNotes.length > introNotes.length);
+  assert.ok(climaxNotes.length >= dropNotes.length);
+
+  // Walzer & MIDI exports
+  const walzer = dawSongToWalzer(mh);
+  assert.ok(walzer.includes("setcpm(124 / 4)"));
+  const midiSpecs = dawSongToMidiSpecs(mh);
+  assert.equal(midiSpecs.length, 6);
+  assert.ok(midiSpecs.every((s) => s.notes.length > 0));
+
+  // Velvet Lounge 116 BPM Deep Rhodes House demo
+  const vl = createVelvetLoungeSong();
+  assert.equal(vl.bpm, 116);
+  assert.equal(vl.sections?.length, 4);
+  assert.equal(vl.synths["syn-mh-chords"]?.name, "Warm Rhodes Electric");
+  const vlRoundTrip = parseGsSong(serializeGsSong(vl));
+  assert.equal(vlRoundTrip.bpm, 116);
+  assert.equal(vlRoundTrip.sections?.length, 4);
+});
+

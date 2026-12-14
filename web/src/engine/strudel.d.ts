@@ -84,6 +84,7 @@ declare module "@strudel/web" {
     output: { destinationGain: GainNode | null };
   };
   export function hush(): void;
+  export function setMaxPolyphony(polyphony: number): void;
   export function samples(map: Record<string, string[]> | string, baseUrl?: string): Promise<void>;
   export function superdough(
     value: Record<string, unknown>,

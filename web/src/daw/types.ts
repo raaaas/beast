@@ -196,14 +196,14 @@ export interface DrumRowSpec {
 }
 
 export const DAW_DRUM_ROWS: DrumRowSpec[] = [
-  { midi: 51, name: "Ride 909", short: "RIDE", color: "#22E4FF" },
-  { midi: 49, name: "FM Perc", short: "PERC", color: "#9B6BFF" },
+  { midi: 51, name: "Ride Cymbal", short: "RIDE", color: "#22E4FF" },
+  { midi: 49, name: "Rim / Shaker", short: "PERC", color: "#9B6BFF" },
   { midi: 46, name: "Open Hat", short: "OHAT", color: "#FFB020" },
   { midi: 42, name: "Closed Hat", short: "CHAT", color: "#FFB020" },
-  { midi: 45, name: "Low Tom", short: "TOM", color: "#22E4FF" },
-  { midi: 39, name: "Clap 909", short: "CLAP", color: "#FF2E9A" },
-  { midi: 38, name: "Snare 909", short: "SNR", color: "#FF2E9A" },
-  { midi: 36, name: "Kick 909", short: "KICK", color: "#B6FF3B" },
+  { midi: 45, name: "Floor Tom", short: "TOM", color: "#22E4FF" },
+  { midi: 39, name: "Hand Clap", short: "CLAP", color: "#FF2E9A" },
+  { midi: 38, name: "Studio Snare", short: "SNR", color: "#FF2E9A" },
+  { midi: 36, name: "Studio Kick", short: "KICK", color: "#B6FF3B" },
 ];
 
 export const DAW_GROUP_COLORS = [

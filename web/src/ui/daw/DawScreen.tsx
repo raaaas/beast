@@ -43,7 +43,7 @@ import {
   type DawHistory,
 } from "../../daw/actions";
 import { dawAudioEngine } from "../../daw/audioEngine";
-import { createPsytrance2026Song, DAW_TEMPLATES } from "../../daw/presets";
+import { createMidnightHorizonSong, DAW_TEMPLATES } from "../../daw/presets";
 import type { DawPlaybackMode, GsSong, KeyParamMode } from "../../daw/types";
 import type { Studio } from "../studio/useStudio";
 import { ArrangementTimeline } from "./ArrangementTimeline";
@@ -55,16 +55,26 @@ import { SynthPanel } from "./SynthPanel";
 
 type DawWorkspaceView = "showcase" | "arrange" | "pianoroll" | "synth" | "mixer";
 
-const STORAGE_KEY = "beast.gridsound.daw.v3";
+const STORAGE_KEY = "beast.gridsound.daw.v4";
 
 function loadInitialSong(): GsSong {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) return parseGsSong(raw);
   } catch {
-    // fallback to flagship 2026 psytrance demo
+    // fallback to flagship Midnight Horizon studio demo
   }
-  return createPsytrance2026Song();
+  return createMidnightHorizonSong();
+}
+
+function resolveTemplateId(songId: string): string {
+  if (songId === "gs-midnight-horizon-124") return "midnight";
+  if (songId === "gs-velvet-lounge-116") return "velvet";
+  if (songId === "gs-psy2026-140") return "psy2026";
+  if (songId === "gs-berlin-136") return "berlin";
+  if (songId === "gs-goa-142") return "goa";
+  if (songId === "gs-dub-124") return "dub";
+  return "midnight";
 }
 
 function resolveInitialView(): DawWorkspaceView {
@@ -109,9 +119,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [playheadBeat, setPlayheadBeat] = useState(0);
   const [exportingWav, setExportingWav] = useState(false);
-  const [templateId, setTemplateId] = useState(() =>
-    song.id === "gs-psy2026-140" ? "psy2026" : "berlin",
-  );
+  const [templateId, setTemplateId] = useState(() => resolveTemplateId(song.id));
   const [requestedParamMode, setRequestedParamMode] = useState<KeyParamMode | undefined>(undefined);
 
   const [selectedPatternId, setSelectedPatternId] = useState<string>(
@@ -147,17 +155,39 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
     }
   }, [song, playbackMode, activePattern?.id]);
 
-  // Subscribe to playhead beat ticks
+  // Subscribe to playhead beat ticks and external playing state changes (e.g. global Stop/focus switch)
   useEffect(() => {
-    return dawAudioEngine.subscribeBeat((beat) => {
+    const offBeat = dawAudioEngine.subscribeBeat((beat) => {
       setPlayheadBeat(beat);
     });
+    const offPlaying = dawAudioEngine.subscribePlaying((playing) => {
+      setIsPlaying(playing);
+    });
+    return () => {
+      offBeat();
+      offPlaying();
+    };
   }, []);
 
-  // Follow user BPM edits made in BEAST's top TransportBar without overwriting the DAW song BPM on mount
+  // Sync initial DAW song BPM to top TransportBar on mount, then follow manual user BPM edits
+  const initialBpmRef = useRef(song.bpm);
+  const pendingStudioBpmRef = useRef<number | null>(song.bpm);
   const lastGlobalBpm = useRef(studio.project.master.bpm);
+  const { setBpm: setStudioBpm } = studio;
+  useEffect(() => {
+    pendingStudioBpmRef.current = initialBpmRef.current;
+    setStudioBpm(initialBpmRef.current);
+  }, [setStudioBpm]);
+
   useEffect(() => {
     const nextBpm = studio.project.master.bpm;
+    if (pendingStudioBpmRef.current !== null) {
+      if (nextBpm === pendingStudioBpmRef.current) {
+        pendingStudioBpmRef.current = null;
+        lastGlobalBpm.current = nextBpm;
+      }
+      return;
+    }
     if (nextBpm !== lastGlobalBpm.current) {
       lastGlobalBpm.current = nextBpm;
       commitLive((s) => setSongBpm(s, nextBpm));
@@ -185,32 +215,102 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
     }
     studio.setBpm(song.bpm);
     lastGlobalBpm.current = song.bpm;
-    dawAudioEngine.start(song, playbackMode, activePattern?.id ?? "", playbackMode === "pattern" ? 0 : playheadBeat);
+    dawAudioEngine.start(
+      song,
+      playbackMode,
+      activePattern?.id ?? "",
+      playbackMode === "pattern" ? 0 : playheadBeat,
+    );
     setIsPlaying(true);
+  }
+
+  function handleTogglePatternPlay(targetPatternId?: string) {
+    const patId = targetPatternId ?? activePattern?.id ?? "";
+    if (!patId) return;
+
+    const alreadyPlayingThisPattern =
+      isPlaying && playbackMode === "pattern" && activePattern?.id === patId;
+    if (alreadyPlayingThisPattern) {
+      dawAudioEngine.stop();
+      setIsPlaying(false);
+      return;
+    }
+
+    setSelectedPatternId(patId);
+    const pat = song.patterns[patId];
+    if (pat && pat.type === "synth" && song.synths[pat.synthId]) {
+      setSelectedSynthId(pat.synthId);
+    }
+    setPlaybackMode("pattern");
+    studio.setBpm(song.bpm);
+    lastGlobalBpm.current = song.bpm;
+    dawAudioEngine.start(song, "pattern", patId, 0);
+    setPlayheadBeat(0);
+    setIsPlaying(true);
+  }
+
+  function handleViewChange(nextView: DawWorkspaceView) {
+    setView(nextView);
+    if (nextView === "pianoroll") {
+      setPlaybackMode("pattern");
+    } else if (nextView === "arrange" || nextView === "showcase") {
+      setPlaybackMode("song");
+    }
   }
 
   function handleStop() {
     dawAudioEngine.stop();
     setIsPlaying(false);
-    setPlayheadBeat(song.loopA ?? 0);
+    setPlayheadBeat(playbackMode === "pattern" ? 0 : (song.loopA ?? 0));
   }
 
-  function handleTemplateChange(nextId: string) {
+  function handlePlayShowcaseToggle() {
+    if (isPlaying && playbackMode === "song") {
+      dawAudioEngine.stop();
+      setIsPlaying(false);
+      return;
+    }
+    setPlaybackMode("song");
+    studio.setBpm(song.bpm);
+    lastGlobalBpm.current = song.bpm;
+    dawAudioEngine.start(song, "song", activePattern?.id ?? "", playheadBeat);
+    setIsPlaying(true);
+  }
+
+  function handleJumpToSection(startBeat: number) {
+    setPlaybackMode("song");
+    setPlayheadBeat(startBeat);
+    studio.setBpm(song.bpm);
+    lastGlobalBpm.current = song.bpm;
+    dawAudioEngine.start(song, "song", activePattern?.id ?? "", startBeat);
+    setIsPlaying(true);
+  }
+
+  function handleTemplateChange(nextId: string, preservePlayback = false) {
     const tpl = DAW_TEMPLATES.find((t) => t.id === nextId);
     if (!tpl) return;
+    const wasPlaying = preservePlayback && isPlaying;
     dawAudioEngine.stop();
-    setIsPlaying(false);
     const nextSong = tpl.create();
+    const firstPatId = Object.keys(nextSong.patterns)[0] ?? "";
     setTemplateId(nextId);
     setHistory(createHistory(nextSong));
-    setSelectedPatternId(Object.keys(nextSong.patterns)[0] ?? "");
+    setSelectedPatternId(firstPatId);
     setSelectedSynthId(Object.keys(nextSong.synths)[0] ?? "");
     setSelectedChannelId("main");
     setSelectedBlockId(null);
     setPlayheadBeat(0);
+    setPlaybackMode("song");
+    pendingStudioBpmRef.current = nextSong.bpm;
     studio.setBpm(nextSong.bpm);
     lastGlobalBpm.current = nextSong.bpm;
-    studio.flash(`LOADED GRIDSOUND TEMPLATE: ${nextSong.name.toUpperCase()}`);
+    if (wasPlaying) {
+      dawAudioEngine.start(nextSong, "song", firstPatId, 0);
+      setIsPlaying(true);
+    } else {
+      setIsPlaying(false);
+    }
+    studio.flash(`LOADED STUDIO DEMO: ${nextSong.name.toUpperCase()}`);
   }
 
   function handleExportGs() {
@@ -270,15 +370,6 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
     studio.flash(`EXPORTED ${specs.length}-TRACK MIDI (${slug.toUpperCase()}.MID)`);
   }
 
-  function handleJumpToSection(startBeat: number) {
-    setPlaybackMode("song");
-    studio.setBpm(song.bpm);
-    lastGlobalBpm.current = song.bpm;
-    dawAudioEngine.start(song, "song", activePattern?.id ?? "", startBeat);
-    setPlayheadBeat(startBeat);
-    setIsPlaying(true);
-  }
-
   function handleSendToWalzer() {
     dawAudioEngine.stop();
     setIsPlaying(false);
@@ -294,22 +385,28 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
       data-mode={playbackMode}
       class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
     >
-      {/* GridSound DAW Command Bar — crisp single row on desktop */}
+      {/* GridSound DAW Command Bar — crisp single row on desktop, clean wrap on mobile */}
       <header class="flex flex-wrap items-center justify-between gap-1.5 border-b border-outline bg-surface px-2.5 py-2 xl:flex-nowrap">
         {/* Left: Transport + Mode + Position + History */}
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex flex-wrap items-center gap-1 min-w-0">
           <button
             type="button"
             onClick={handlePlayToggle}
-            aria-label={isPlaying ? "Stop GridSound DAW playback" : "Play GridSound DAW"}
+            aria-label={
+              isPlaying
+                ? "Stop GridSound DAW playback"
+                : playbackMode === "pattern"
+                  ? "Play active pattern"
+                  : "Play full song arrangement"
+            }
             aria-pressed={isPlaying}
-            class={`h-8 rounded-sm border px-2.5 font-label text-xs font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors ${
+            class={`h-8 rounded-sm border px-2 font-label text-xs font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors ${
               isPlaying
                 ? "border-primary bg-primary text-[#0A0B10]"
                 : "border-primary/70 bg-surface-raised text-primary hover:bg-primary hover:text-[#0A0B10]"
             }`}
           >
-            {isPlaying ? "Stop" : "Play"}
+            {isPlaying ? "Stop" : playbackMode === "pattern" ? "Play Pat" : "Play Song"}
           </button>
           <button
             type="button"
@@ -329,7 +426,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
               type="button"
               aria-pressed={playbackMode === "song"}
               onClick={() => setPlaybackMode("song")}
-              class={`rounded-sm px-2 py-0.5 font-label text-xs font-semibold uppercase whitespace-nowrap shrink-0 ${
+              class={`rounded-sm px-1.5 py-0.5 font-label text-xs font-semibold uppercase whitespace-nowrap shrink-0 ${
                 playbackMode === "song"
                   ? "bg-primary text-[#0A0B10]"
                   : "text-on-surface-dim hover:text-on-surface"
@@ -341,7 +438,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
               type="button"
               aria-pressed={playbackMode === "pattern"}
               onClick={() => setPlaybackMode("pattern")}
-              class={`rounded-sm px-2 py-0.5 font-label text-xs font-semibold uppercase whitespace-nowrap shrink-0 ${
+              class={`rounded-sm px-1.5 py-0.5 font-label text-xs font-semibold uppercase whitespace-nowrap shrink-0 ${
                 playbackMode === "pattern"
                   ? "bg-primary text-[#0A0B10]"
                   : "text-on-surface-dim hover:text-on-surface"
@@ -353,7 +450,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
 
           <div
             aria-label="DAW playhead position"
-            class="flex h-8 items-center rounded-sm border border-outline bg-background px-2 font-mono text-xs tabular-nums text-primary shrink-0"
+            class="flex h-8 items-center rounded-sm border border-outline bg-background px-1.5 font-mono text-xs tabular-nums text-primary shrink-0"
           >
             {formatBeatCounter(playheadBeat, song.beatsPerMeasure)}
           </div>
@@ -363,7 +460,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
             disabled={history.past.length === 0}
             aria-label="Undo last DAW edit"
             onClick={() => setHistory((h) => undoHistory(h))}
-            class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-label text-xs text-on-surface hover:border-primary disabled:cursor-not-allowed disabled:opacity-35 whitespace-nowrap shrink-0"
+            class="h-8 rounded-sm border border-outline bg-surface-raised px-1.5 font-label text-xs text-on-surface hover:border-primary disabled:cursor-not-allowed disabled:opacity-35 whitespace-nowrap shrink-0"
           >
             Undo
           </button>
@@ -372,7 +469,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
             disabled={history.future.length === 0}
             aria-label="Redo last DAW edit"
             onClick={() => setHistory((h) => redoHistory(h))}
-            class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-label text-xs text-on-surface hover:border-primary disabled:cursor-not-allowed disabled:opacity-35 whitespace-nowrap shrink-0"
+            class="h-8 rounded-sm border border-outline bg-surface-raised px-1.5 font-label text-xs text-on-surface hover:border-primary disabled:cursor-not-allowed disabled:opacity-35 whitespace-nowrap shrink-0"
           >
             Redo
           </button>
@@ -382,7 +479,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
         <div
           role="tablist"
           aria-label="GridSound DAW panels"
-          class="flex items-center gap-0.5 rounded-sm border border-outline bg-background p-0.5 shrink-0"
+          class="flex flex-wrap items-center gap-0.5 rounded-sm border border-outline bg-background p-0.5 min-w-0"
         >
           {(
             [
@@ -400,7 +497,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setView(t.id)}
+                onClick={() => handleViewChange(t.id)}
                 class={`rounded-sm px-2 py-1 font-label text-xs font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors ${
                   active
                     ? "bg-primary text-[#0A0B10]"
@@ -414,12 +511,12 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
         </div>
 
         {/* Right: Templates, .gs File I/O, Exports & BEAST Walzer Bridge */}
-        <div class="flex items-center gap-1 shrink-0">
+        <div class="flex flex-wrap items-center gap-1 min-w-0">
           <select
             aria-label="Load GridSound song template"
             value={templateId}
             onChange={(e) => handleTemplateChange((e.target as HTMLSelectElement).value)}
-            class="h-8 max-w-[158px] rounded-sm border border-outline bg-surface-raised px-1.5 font-mono text-xs text-on-surface"
+            class="h-8 max-w-[126px] rounded-sm border border-outline bg-surface-raised px-1.5 font-mono text-xs text-on-surface"
           >
             {DAW_TEMPLATES.map((tpl) => (
               <option key={tpl.id} value={tpl.id}>
@@ -443,14 +540,14 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-label text-xs text-on-surface hover:border-primary whitespace-nowrap shrink-0"
+            class="h-8 rounded-sm border border-outline bg-surface-raised px-1.5 font-label text-xs text-on-surface hover:border-primary whitespace-nowrap shrink-0"
           >
             Open .gs
           </button>
           <button
             type="button"
             onClick={handleExportGs}
-            class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-label text-xs text-on-surface hover:border-primary whitespace-nowrap shrink-0"
+            class="h-8 rounded-sm border border-outline bg-surface-raised px-1.5 font-label text-xs text-on-surface hover:border-primary whitespace-nowrap shrink-0"
           >
             Save .gs
           </button>
@@ -458,21 +555,21 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
             type="button"
             disabled={exportingWav}
             onClick={() => void handleExportWav()}
-            class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-label text-xs text-on-surface hover:border-primary disabled:opacity-50 whitespace-nowrap shrink-0"
+            class="h-8 rounded-sm border border-outline bg-surface-raised px-1.5 font-label text-xs text-on-surface hover:border-primary disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             {exportingWav ? "..." : "WAV"}
           </button>
           <button
             type="button"
             onClick={handleExportMidi}
-            class="h-8 rounded-sm border border-outline bg-surface-raised px-2 font-label text-xs text-on-surface hover:border-primary whitespace-nowrap shrink-0"
+            class="h-8 rounded-sm border border-outline bg-surface-raised px-1.5 font-label text-xs text-on-surface hover:border-primary whitespace-nowrap shrink-0"
           >
             MIDI
           </button>
           <button
             type="button"
             onClick={handleSendToWalzer}
-            class="h-8 rounded-sm border border-primary/80 bg-surface-raised px-2.5 font-label text-xs font-semibold text-primary hover:bg-primary hover:text-[#0A0B10] whitespace-nowrap shrink-0"
+            class="h-8 rounded-sm border border-primary/80 bg-surface-raised px-2 font-label text-xs font-semibold text-primary hover:bg-primary hover:text-[#0A0B10] whitespace-nowrap shrink-0"
           >
             Send to Walzer
           </button>
@@ -486,6 +583,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
             song={song}
             selectedPatternId={activePattern?.id ?? ""}
             selectedSynthId={activeSynth?.id ?? ""}
+            playingPatternId={isPlaying && playbackMode === "pattern" ? (activePattern?.id ?? null) : null}
             onSelectPattern={(patternId) => {
               setSelectedPatternId(patternId);
               const pat = song.patterns[patternId];
@@ -493,6 +591,7 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
                 setSelectedSynthId(pat.synthId);
               }
             }}
+            onPlayPattern={(patternId) => handleTogglePatternPlay(patternId)}
             onSelectSynth={(synthId) => {
               setSelectedSynthId(synthId);
               const syn = song.synths[synthId];
@@ -503,6 +602,10 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
               const res = addPattern(song, { type, synthId: activeSynth?.id });
               setHistory((h) => pushHistory(h, res.song));
               setSelectedPatternId(res.patternId);
+              setPlaybackMode("pattern");
+              if (view !== "arrange" && view !== "pianoroll") {
+                setView("pianoroll");
+              }
             }}
             onClonePattern={(patternId) => {
               const res = clonePattern(song, patternId);
@@ -531,19 +634,20 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
           {view === "showcase" ? (
             <DemoShowcasePanel
               song={song}
-              isPlaying={isPlaying}
+              templateId={templateId}
+              isPlaying={isPlaying && playbackMode === "song"}
               playheadBeat={playheadBeat}
               exportingWav={exportingWav}
-              isPsy2026Loaded={song.id === "gs-psy2026-140"}
-              onPlayToggle={handlePlayToggle}
+              onPlayToggle={handlePlayShowcaseToggle}
               onJumpToSection={handleJumpToSection}
-              onLoadPsy2026={() => handleTemplateChange("psy2026")}
+              onSelectTemplate={(id) => handleTemplateChange(id, true)}
+              onToggleTrackMute={(trackId) => commit((s) => toggleTrackMute(s, trackId))}
               onOpenArrange={(startBeat) => {
-                if (startBeat !== undefined) {
-                  dawAudioEngine.setBeat(startBeat);
+                if (typeof startBeat === "number") {
                   setPlayheadBeat(startBeat);
+                  dawAudioEngine.setBeat(startBeat);
                 }
-                setView("arrange");
+                handleViewChange("arrange");
               }}
               onOpenPianoRoll={(patternId, paramMode) => {
                 if (patternId && song.patterns[patternId]) {
@@ -553,18 +657,15 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
                     setSelectedSynthId(pat.synthId);
                   }
                 }
-                if (paramMode) setRequestedParamMode(paramMode);
-                setView("pianoroll");
+                setRequestedParamMode(paramMode);
+                handleViewChange("pianoroll");
               }}
               onOpenSynth={(synthId, auditionMidi) => {
-                const targetSynthId =
-                  synthId && song.synths[synthId]
-                    ? synthId
-                    : Object.keys(song.synths)[0] ?? "";
-                if (targetSynthId) {
-                  setSelectedSynthId(targetSynthId);
-                  const syn = song.synths[targetSynthId];
-                  if (syn && auditionMidi !== undefined) {
+                const targetId = synthId && song.synths[synthId] ? synthId : activeSynth?.id;
+                if (targetId) {
+                  setSelectedSynthId(targetId);
+                  const syn = song.synths[targetId];
+                  if (syn && typeof auditionMidi === "number") {
                     dawAudioEngine.audition(song, {
                       type: "synth",
                       synthId: syn.id,
@@ -573,33 +674,18 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
                     });
                   }
                 }
-                setView("synth");
+                handleViewChange("synth");
               }}
               onOpenMixer={(channelId) => {
                 if (channelId && song.channels[channelId]) {
                   setSelectedChannelId(channelId);
                 }
-                setView("mixer");
+                handleViewChange("mixer");
               }}
               onExportWav={() => void handleExportWav()}
               onExportMidi={handleExportMidi}
               onSendToWalzer={handleSendToWalzer}
-              onAuditionStem={(opts) => {
-                const synthFallback = Object.values(song.synths)[0];
-                const synthId =
-                  opts.type === "drums"
-                    ? "drums"
-                    : song.synths[opts.synthId]
-                      ? opts.synthId
-                      : (synthFallback?.id ?? "drums");
-                const dest = song.channels[opts.dest] ? opts.dest : "main";
-                dawAudioEngine.audition(song, {
-                  type: opts.type,
-                  synthId,
-                  dest,
-                  midi: opts.midi,
-                });
-              }}
+              onAuditionStem={(opts) => dawAudioEngine.audition(song, opts)}
             />
           ) : null}
 
@@ -656,7 +742,6 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
                     pattern={activePattern}
                     playheadBeat={playbackMode === "pattern" ? playheadBeat : 0}
                     isPatternPlaying={isPlaying && playbackMode === "pattern"}
-                    requestedParamMode={requestedParamMode}
                     onUpsertKey={(k) =>
                       commit((s) => upsertKey(s, activePattern.id, k).song)
                     }
@@ -678,6 +763,12 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
                         midi,
                       })
                     }
+                    onTogglePlayPattern={() => handleTogglePatternPlay(activePattern.id)}
+                    onSeekPatternBeat={(beat) => {
+                      setPlaybackMode("pattern");
+                      dawAudioEngine.setBeat(beat);
+                      setPlayheadBeat(beat);
+                    }}
                   />
                 </div>
               ) : null}
@@ -690,7 +781,6 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
               pattern={activePattern}
               playheadBeat={playbackMode === "pattern" ? playheadBeat : 0}
               isPatternPlaying={isPlaying && playbackMode === "pattern"}
-              requestedParamMode={requestedParamMode}
               onUpsertKey={(k) => commit((s) => upsertKey(s, activePattern.id, k).song)}
               onUpdateKey={(keyId, patch) =>
                 commitLive((s) => updateKey(s, activePattern.id, keyId, patch))
@@ -708,6 +798,13 @@ export function DawScreen({ studio, onSendToWalzer }: DawScreenProps) {
                   midi,
                 })
               }
+              onTogglePlayPattern={() => handleTogglePatternPlay(activePattern.id)}
+              onSeekPatternBeat={(beat) => {
+                setPlaybackMode("pattern");
+                dawAudioEngine.setBeat(beat);
+                setPlayheadBeat(beat);
+              }}
+              requestedParamMode={requestedParamMode}
             />
           ) : null}
 

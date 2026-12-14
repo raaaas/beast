@@ -53,7 +53,10 @@ interface TranscribePanelProps {
   onOpenInWalzer?: (code: string, bpm: number) => void;
 }
 
-export function TranscribePanel({ studio, onOpenInWalzer }: TranscribePanelProps) {
+export function TranscribePanel({
+  studio,
+  onOpenInWalzer,
+}: TranscribePanelProps) {
   const [url, setUrl] = useState("");
   const [targetGenre, setTargetGenre] = useState<TargetGenre>("auto");
   const [sourceName, setSourceName] = useState<string | null>(null);

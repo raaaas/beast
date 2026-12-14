@@ -6,10 +6,18 @@ import {
   initAudio,
   initStrudel,
   samples,
+  setMaxPolyphony,
   superdough,
   type WebRepl,
 } from "@strudel/web";
+import {
+  claimAudioFocus,
+  computePolyphonyHeadroom,
+  createSoftLimiterCurve,
+  registerAudioEngine,
+} from "../audio/coordinator";
 import type { MonoModel, Quantize } from "../state/types";
+import { countProgramLayers } from "./composer";
 import { degreeToMidi, midiToFreq } from "./visual/scale";
 import { nextQuantizeCycle, onsetLatencyMs, clampBpm } from "./quantize";
 import { nowMs, type LatencySample, type PendingLatency } from "./latency";
@@ -46,6 +54,15 @@ export interface PlayEngine extends Engine {
   dispose(): void;
 }
 
+interface QueuedApply {
+  program: string;
+  at: Quantize;
+  mark: { perf: number; cycle: number } | null;
+  resolvers: Array<{ resolve: () => void; reject: (err: unknown) => void }>;
+}
+
+const HIGH_POLYPHONY_LIMIT = 512;
+
 export class StrudelEngine implements PlayEngine {
   private repl: WebRepl | null = null;
   private initializing: Promise<void> | null = null;
@@ -62,7 +79,18 @@ export class StrudelEngine implements PlayEngine {
   private paused = false;
   private tapMark: { perf: number; cycle: number } | null = null;
   private pendingLatency: PendingLatency | null = null;
-  private applySeq = 0;
+
+  // Serialized latest-wins apply queue so rapid multi-pad taps NEVER run concurrent
+  // Strudel evaluate() calls that race on shared pPatterns / hush() closure state.
+  private evalRunning = false;
+  private queuedApply: QueuedApply | null = null;
+  private masterChainPatched = false;
+  private currentHeadroomGain = 1;
+  private unregisterCoordinator: (() => void) | null = null;
+
+  constructor() {
+    this.unregisterCoordinator = registerAudioEngine("strudel", () => this.stop());
+  }
 
   init(): Promise<void> {
     if (this.initializing) return this.initializing;
@@ -74,11 +102,65 @@ export class StrudelEngine implements PlayEngine {
       const audioReady = initAudio();
       const repl = await strudelReady;
       this.repl = repl;
+      // Raise Superdough's polyphony ceiling so stacking 8-20 pads never triggers
+      // FIFO voice-stealing that silently ramps active stems down to 0.
+      try {
+        setMaxPolyphony(HIGH_POLYPHONY_LIMIT);
+      } catch {
+        // ignore if unsupported in mocked test env
+      }
       repl.setCps(this.bpm / 240);
       await audioReady;
+      this.installMasterLimiter();
       this.startClock();
     })();
     return this.initializing;
+  }
+
+  /**
+   * Insert a transparent mastering limiter + soft-clip safety ceiling on Superdough's
+   * output bus so layering many pads stays clean and never trips OS/hardware ducking.
+   */
+  private installMasterLimiter(): void {
+    if (this.masterChainPatched || !this.repl) return;
+    try {
+      const gain = this.destinationGain();
+      const ctx = getAudioContext();
+      if (!gain || !ctx || typeof ctx.createDynamicsCompressor !== "function") return;
+
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -3;
+      comp.knee.value = 12;
+      comp.ratio.value = 3.2;
+      comp.attack.value = 0.006;
+      comp.release.value = 0.12;
+
+      const limiter = ctx.createWaveShaper();
+      limiter.curve = createSoftLimiterCurve(1024);
+      limiter.oversample = "2x";
+
+      gain.disconnect();
+      gain.connect(comp);
+      comp.connect(limiter);
+      limiter.connect(ctx.destination);
+      this.masterChainPatched = true;
+    } catch {
+      // Fallback safely to default Superdough output if mocked/unsupported
+    }
+  }
+
+  private updateHeadroomForProgram(program: string): void {
+    const layers = countProgramLayers(program);
+    const nextGain = computePolyphonyHeadroom(layers, 0.42);
+    this.currentHeadroomGain = nextGain;
+    const gain = this.destinationGain();
+    if (!gain) return;
+    try {
+      const ctx = getAudioContext();
+      gain.gain.setTargetAtTime(nextGain, ctx.currentTime, 0.025);
+    } catch {
+      // ignore
+    }
   }
 
   isReady(): boolean {
@@ -90,16 +172,70 @@ export class StrudelEngine implements PlayEngine {
     this.repl?.setCps(this.bpm / 240);
   }
 
-  async apply(program: string, at: Quantize): Promise<void> {
-    const seq = ++this.applySeq;
+  apply(program: string, at: Quantize): Promise<void> {
     const mark = this.tapMark;
     this.tapMark = null;
+
+    if (program.trim() !== "silence") {
+      claimAudioFocus("strudel");
+    }
+
+    return new Promise<void>((resolve, reject) => {
+      if (this.queuedApply) {
+        // Coalesce rapid intermediate taps: resolve superseded callers cleanly
+        // and evaluate only the latest desired multi-pad program next.
+        const prev = this.queuedApply;
+        this.queuedApply = {
+          program,
+          at,
+          mark: mark ?? prev.mark,
+          resolvers: [...prev.resolvers, { resolve, reject }],
+        };
+      } else {
+        this.queuedApply = {
+          program,
+          at,
+          mark,
+          resolvers: [{ resolve, reject }],
+        };
+      }
+
+      if (!this.evalRunning) {
+        void this.drainApplyQueue();
+      }
+    });
+  }
+
+  private async drainApplyQueue(): Promise<void> {
+    if (this.evalRunning) return;
+    this.evalRunning = true;
+    try {
+      while (this.queuedApply) {
+        const batch = this.queuedApply;
+        this.queuedApply = null;
+        try {
+          await this.executeApply(batch.program, batch.at, batch.mark);
+          for (const r of batch.resolvers) r.resolve();
+        } catch (err) {
+          for (const r of batch.resolvers) r.reject(err);
+        }
+      }
+    } finally {
+      this.evalRunning = false;
+    }
+  }
+
+  private async executeApply(
+    program: string,
+    at: Quantize,
+    mark: { perf: number; cycle: number } | null,
+  ): Promise<void> {
     const tapPerf = mark?.perf ?? nowMs();
     const tapCycle = mark?.cycle ?? this.nowCycle();
     await this.ensureRunning();
-    if (seq !== this.applySeq) return;
+    this.updateHeadroomForProgram(program);
     await evaluate(program, true);
-    if (seq !== this.applySeq || !mark) return;
+    if (!mark) return;
 
     const afterEval = this.nowCycle();
     const targetCycle = Math.max(nextQuantizeCycle(tapCycle, at), Math.ceil(afterEval + 1e-6));
@@ -133,6 +269,11 @@ export class StrudelEngine implements PlayEngine {
     this.paused = false;
     this.pendingLatency = null;
     this.tapMark = null;
+    if (this.queuedApply) {
+      const pending = this.queuedApply;
+      this.queuedApply = null;
+      for (const r of pending.resolvers) r.resolve();
+    }
     stopPlayback(this.repl);
     this.lastRaw = 0;
     this.cycleOffset = 0;
@@ -197,7 +338,7 @@ export class StrudelEngine implements PlayEngine {
     if (!gain) return;
     const context = getAudioContext();
     gain.gain.cancelScheduledValues(context.currentTime);
-    gain.gain.setValueAtTime(1, context.currentTime);
+    gain.gain.setValueAtTime(this.currentHeadroomGain, context.currentTime);
   }
 
   async audition(model: MonoModel, degree: number, midi?: number): Promise<void> {
@@ -223,6 +364,8 @@ export class StrudelEngine implements PlayEngine {
   }
 
   dispose(): void {
+    this.unregisterCoordinator?.();
+    this.unregisterCoordinator = null;
     if (this.raf !== null) cancelAnimationFrame(this.raf);
     this.raf = null;
     this.hush();

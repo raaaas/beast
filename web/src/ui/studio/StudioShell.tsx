@@ -60,7 +60,9 @@ export function StudioShell({ studio, initialTab = "daw" }: { studio: Studio; in
             key={tab}
             class={`min-h-0 min-w-0 flex-1 ${tab === "ai" ? "hidden" : "screen-fade flex"}`}
           >
-            {tab === "daw" ? <DawScreen studio={studio} onSendToWalzer={handleOpenInWalzer} /> : null}
+            {tab === "daw" ? (
+              <DawScreen studio={studio} onSendToWalzer={handleOpenInWalzer} />
+            ) : null}
             {tab === "pads" ? <LaunchpadView /> : null}
             {tab === "play" ? <PlayView studio={studio} /> : null}
             {tab === "code" ? (

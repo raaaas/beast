@@ -5,6 +5,12 @@
 // - loop pads land on a shared beat grid; one-shots fire immediately
 // - works (silently) even while the AudioContext is suspended
 
+import {
+  claimAudioFocus,
+  computePolyphonyHeadroom,
+  createSoftLimiterCurve,
+  registerAudioEngine,
+} from "../audio/coordinator";
 import type {
   LPBeat,
   LPMasterFx,
@@ -137,6 +143,7 @@ function reverseBuffer(ctx: AudioContext, buf: AudioBuffer): AudioBuffer | null 
 
 interface Graph {
   padsBus: GainNode;
+  headroomGain: GainNode;
   shaper: WaveShaperNode;
   stutterGain: GainNode;
   stutterDepth: GainNode;
@@ -192,6 +199,10 @@ class LaunchpadEngine implements LaunchpadEngineApi {
   private padCbs = new Set<(padId: string, playing: boolean) => void>();
   private lastBeatKey = -1;
 
+  constructor() {
+    registerAudioEngine("launchpad", () => this.stopAll());
+  }
+
   async init(): Promise<void> {
     if (this.ready) return;
     try {
@@ -244,6 +255,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
   triggerPad(pad: LPPad, sample: LPSampleDef): void {
     const ctx = this.ctx;
     if (!ctx) return;
+    claimAudioFocus("launchpad");
     if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     this.padCfg.set(pad.id, pad);
     if (pad.mode === "loop") {
@@ -264,6 +276,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
   launchPad(pad: LPPad, sample: LPSampleDef): void {
     const ctx = this.ctx;
     if (!ctx) return;
+    claimAudioFocus("launchpad");
     if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     this.padCfg.set(pad.id, pad);
     // already sounding or queued → leave it alone (toggle lives in the UI)
@@ -478,11 +491,14 @@ class LaunchpadEngine implements LaunchpadEngineApi {
   // -- internals -------------------------------------------------------------
 
   private buildGraph(ctx: AudioContext): Graph {
-    // dry: padsBus -> drive -> stutter gate -> gate FX -> masterFilter
-    //      -> masterPan -> masterGain -> out
+    // dry: padsBus -> headroomGain -> drive -> stutter gate -> gate FX -> masterFilter
+    //      -> masterPan -> masterGain -> limiter -> analyser -> out
     const padsBus = ctx.createGain();
+    const headroomGain = ctx.createGain();
+    headroomGain.gain.value = 1;
     const shaper = ctx.createWaveShaper();
     shaper.curve = driveCurve(this.fx.drive);
+    shaper.oversample = "2x";
     const stutterGain = ctx.createGain();
     stutterGain.gain.value = 1;
     const gateGain = ctx.createGain();
@@ -502,7 +518,8 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     }
     const masterGain = ctx.createGain();
     masterGain.gain.value = 0.9;
-    padsBus.connect(shaper);
+    padsBus.connect(headroomGain);
+    headroomGain.connect(shaper);
     shaper.connect(stutterGain);
     stutterGain.connect(gateGain);
     gateGain.connect(masterFilter);
@@ -515,7 +532,27 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
     analyser.smoothingTimeConstant = 0.78;
-    masterGain.connect(analyser);
+
+    let outputStage: AudioNode = masterGain;
+    if (typeof ctx.createDynamicsCompressor === "function") {
+      try {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -3;
+        comp.knee.value = 12;
+        comp.ratio.value = 3;
+        comp.attack.value = 0.008;
+        comp.release.value = 0.12;
+        const softClip = ctx.createWaveShaper();
+        softClip.curve = createSoftLimiterCurve(1024);
+        softClip.oversample = "2x";
+        masterGain.connect(comp);
+        comp.connect(softClip);
+        outputStage = softClip;
+      } catch {
+        outputStage = masterGain;
+      }
+    }
+    outputStage.connect(analyser);
     analyser.connect(ctx.destination);
 
     // sends: per-voice sends -> sendBus -> reverb/delay wet -> masterGain
@@ -563,6 +600,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
 
     return {
       padsBus,
+      headroomGain,
       shaper,
       stutterGain,
       stutterDepth,
@@ -579,6 +617,23 @@ class LaunchpadEngine implements LaunchpadEngineApi {
       delayNode,
       delayWet,
     };
+  }
+
+  private updatePolyphonyHeadroom(): void {
+    const { ctx, g } = this;
+    if (!ctx || !g) return;
+    let activeCount = 0;
+    for (const set of this.voices.values()) {
+      for (const v of set) {
+        if (!v.stopped) activeCount++;
+      }
+    }
+    const target = computePolyphonyHeadroom(activeCount, 0.36);
+    try {
+      g.headroomGain.gain.setTargetAtTime(target, ctx.currentTime, 0.025);
+    } catch {
+      // ignore
+    }
   }
 
   getAnalyser(): AnalyserNode | null {
@@ -694,6 +749,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
         this.voices.set(pad.id, set);
       }
       set.add(voice);
+      this.updatePolyphonyHeadroom();
       for (const cb of this.padCbs) this.safeCall(() => cb(pad.id, true));
     } catch {
       // a bad buffer or node state must never reach the UI
@@ -725,6 +781,7 @@ class LaunchpadEngine implements LaunchpadEngineApi {
         // already stopped
       }
     }
+    this.updatePolyphonyHeadroom();
     for (const cb of this.padCbs) this.safeCall(() => cb(padId, false));
   }
 
@@ -741,7 +798,10 @@ class LaunchpadEngine implements LaunchpadEngineApi {
     set.delete(voice);
     if (set.size === 0) {
       this.voices.delete(voice.padId);
+      this.updatePolyphonyHeadroom();
       for (const cb of this.padCbs) this.safeCall(() => cb(voice.padId, false));
+    } else {
+      this.updatePolyphonyHeadroom();
     }
   }
 

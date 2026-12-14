@@ -1,6 +1,9 @@
+import crypto from "node:crypto";
 import dns from "node:dns/promises";
+import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import express from "express";
@@ -32,12 +35,52 @@ const ALLOWED_AUDIO_MIMES = new Set([
 const MAX_REMOTE_AUDIO_BYTES = 15 * 1024 * 1024;
 const MAX_ANALYZE_BASE64_LEN = 12 * 1024 * 1024;
 
-function getAiClient(): GoogleGenAI | null {
+const TRACK_CACHE_DIR = path.join(os.tmpdir(), "beast-lyria-tracks");
+const TRACK_MANIFEST_PATH = path.join(TRACK_CACHE_DIR, "manifest.json");
+const ALLOWED_LYRIA_MODELS = new Set(["lyria-3-clip-preview", "lyria-3-pro-preview"]);
+const MAX_CACHED_TRACKS = 24;
+
+interface CachedMusicTrack {
+  id: string;
+  title: string;
+  prompt: string;
+  genre: string;
+  bpm: number | null;
+  model: "lyria-3-clip-preview" | "lyria-3-pro-preview";
+  instrumental: boolean;
+  mimeType: string;
+  fileName: string;
+  sizeBytes: number;
+  lyrics: string;
+  createdAt: number;
+}
+
+async function ensureTrackCacheDir(): Promise<void> {
+  await fs.mkdir(TRACK_CACHE_DIR, { recursive: true });
+}
+
+async function readTrackManifest(): Promise<CachedMusicTrack[]> {
+  try {
+    const raw = await fs.readFile(TRACK_MANIFEST_PATH, "utf-8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as CachedMusicTrack[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeTrackManifest(tracks: CachedMusicTrack[]): Promise<void> {
+  await ensureTrackCacheDir();
+  await fs.writeFile(TRACK_MANIFEST_PATH, JSON.stringify(tracks, null, 2), "utf-8");
+}
+
+function getAiClient(timeoutMs = 120_000): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
+      timeout: timeoutMs,
       headers: {
         "User-Agent": "aistudio-build",
       },
@@ -173,13 +216,19 @@ function extractErrorMessage(err: unknown): { status: number; message: string } 
   if (/API_KEY_INVALID|403|PERMISSION_DENIED/i.test(msg)) {
     return {
       status: 403,
-      message: "Gemini API key was rejected. Check GEMINI_API_KEY in Settings > Secrets.",
+      message: "Gemini API key was rejected. Check your billing-enabled GEMINI_API_KEY in Settings > Secrets.",
     };
   }
   if (/RESOURCE_EXHAUSTED|429/i.test(msg)) {
     return {
       status: 429,
-      message: "Gemini API quota exceeded. Try again shortly or switch to a billing-enabled API key in Settings > Secrets.",
+      message: "Gemini API quota exceeded or paid tier required. Select a billing-enabled API key in Settings > Secrets.",
+    };
+  }
+  if (/NOT_FOUND|404/i.test(msg)) {
+    return {
+      status: 404,
+      message: "The requested Lyria music model was not found for this API key. Ensure your billing-enabled key has Lyria access.",
     };
   }
   return { status: 500, message: msg || "Unexpected server error" };
@@ -189,10 +238,234 @@ const app = express();
 app.use(express.json({ limit: "16mb" }));
 
 app.get("/api/health", (_req: Request, res: Response) => {
+  const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
   res.json({
     ok: true,
-    geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    geminiConfigured: configured,
+    lyriaConfigured: configured,
   });
+});
+
+app.get("/api/music/tracks", async (_req: Request, res: Response) => {
+  try {
+    const manifest = await readTrackManifest();
+    const valid: Array<Omit<CachedMusicTrack, "fileName"> & { audioUrl: string }> = [];
+    for (const item of manifest) {
+      const filePath = path.join(TRACK_CACHE_DIR, path.basename(item.fileName));
+      try {
+        await fs.access(filePath);
+        valid.push({
+          id: item.id,
+          title: item.title,
+          prompt: item.prompt,
+          genre: item.genre,
+          bpm: item.bpm,
+          model: item.model,
+          instrumental: item.instrumental,
+          mimeType: item.mimeType,
+          sizeBytes: item.sizeBytes,
+          lyrics: item.lyrics,
+          createdAt: item.createdAt,
+          audioUrl: `/api/music/tracks/${item.id}`,
+        });
+      } catch {
+        // skip missing file
+      }
+    }
+    res.json({ tracks: valid.sort((a, b) => b.createdAt - a.createdAt) });
+  } catch (err) {
+    const { status, message } = extractErrorMessage(err);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.get("/api/music/tracks/:id", async (req: Request, res: Response) => {
+  const rawId = typeof req.params.id === "string" ? req.params.id : "";
+  if (!/^[a-zA-Z0-9_-]{6,64}$/.test(rawId)) {
+    res.status(400).json({ error: "Invalid track id." });
+    return;
+  }
+  try {
+    const manifest = await readTrackManifest();
+    const item = manifest.find((t) => t.id === rawId);
+    if (!item) {
+      res.status(404).json({ error: "Track not found." });
+      return;
+    }
+    const filePath = path.join(TRACK_CACHE_DIR, path.basename(item.fileName));
+    const buf = await fs.readFile(filePath);
+    const total = buf.byteLength;
+    const range = req.headers.range;
+
+    res.setHeader("Content-Type", item.mimeType || "audio/mpeg");
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Cache-Control", "private, max-age=3600");
+
+    if (range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+      if (match) {
+        const start = match[1] ? Number.parseInt(match[1], 10) : 0;
+        const end = match[2] ? Math.min(total - 1, Number.parseInt(match[2], 10)) : total - 1;
+        if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && start <= end && start < total) {
+          const slice = buf.subarray(start, end + 1);
+          res.status(206);
+          res.setHeader("Content-Range", `bytes ${start}-${end}/${total}`);
+          res.setHeader("Content-Length", String(slice.byteLength));
+          res.send(slice);
+          return;
+        }
+      }
+    }
+
+    res.setHeader("Content-Length", String(total));
+    res.send(buf);
+  } catch (err) {
+    const { status, message } = extractErrorMessage(err);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.delete("/api/music/tracks/:id", async (req: Request, res: Response) => {
+  const rawId = typeof req.params.id === "string" ? req.params.id : "";
+  if (!/^[a-zA-Z0-9_-]{6,64}$/.test(rawId)) {
+    res.status(400).json({ error: "Invalid track id." });
+    return;
+  }
+  try {
+    const manifest = await readTrackManifest();
+    const target = manifest.find((t) => t.id === rawId);
+    const remaining = manifest.filter((t) => t.id !== rawId);
+    if (target) {
+      const filePath = path.join(TRACK_CACHE_DIR, path.basename(target.fileName));
+      await fs.unlink(filePath).catch(() => {});
+      await writeTrackManifest(remaining);
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    const { status, message } = extractErrorMessage(err);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.post("/api/music/generate", async (req: Request, res: Response) => {
+  const ai = getAiClient(300_000);
+  if (!ai) {
+    res.status(503).json({
+      error: "Gemini API key is not configured on the server. Add a billing-enabled GEMINI_API_KEY in Settings > Secrets.",
+    });
+    return;
+  }
+
+  const rawPrompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  const composedPrompt =
+    typeof req.body?.composedPrompt === "string" && req.body.composedPrompt.trim().length > 0
+      ? req.body.composedPrompt.trim().slice(0, 4000)
+      : rawPrompt.slice(0, 4000);
+  const requestedModel = typeof req.body?.model === "string" ? req.body.model.trim() : "lyria-3-clip-preview";
+  const model = ALLOWED_LYRIA_MODELS.has(requestedModel)
+    ? (requestedModel as "lyria-3-clip-preview" | "lyria-3-pro-preview")
+    : "lyria-3-clip-preview";
+  const title =
+    typeof req.body?.title === "string" && req.body.title.trim()
+      ? req.body.title.trim().slice(0, 90)
+      : rawPrompt.slice(0, 56) || "Studio Master Track";
+  const genre = typeof req.body?.genre === "string" && req.body.genre.trim() ? req.body.genre.trim().slice(0, 60) : "Studio Music";
+  const bpmRaw = typeof req.body?.bpm === "number" && Number.isFinite(req.body.bpm) ? Math.round(req.body.bpm) : null;
+  const bpm = bpmRaw !== null && bpmRaw >= 50 && bpmRaw <= 200 ? bpmRaw : null;
+  const instrumental = req.body?.instrumental !== false;
+
+  if (!composedPrompt || composedPrompt.length < 6) {
+    res.status(400).json({ error: "Please provide a detailed music prompt (at least 6 characters)." });
+    return;
+  }
+
+  try {
+    const response = await ai.models.generateContentStream({
+      model,
+      contents: composedPrompt,
+    });
+
+    const audioChunks: Buffer[] = [];
+    let lyrics = "";
+    let mimeType = "audio/mpeg";
+
+    for await (const chunk of response) {
+      const parts = chunk.candidates?.[0]?.content?.parts;
+      if (!parts) continue;
+      for (const part of parts) {
+        if (part.inlineData?.data) {
+          if (audioChunks.length === 0 && part.inlineData.mimeType) {
+            mimeType = part.inlineData.mimeType;
+          }
+          audioChunks.push(Buffer.from(part.inlineData.data, "base64"));
+        }
+        if (part.text) {
+          lyrics += part.text;
+        }
+      }
+    }
+
+    if (audioChunks.length === 0) {
+      res.status(502).json({
+        error: "Lyria returned no audio stream for this prompt. Try adjusting the prompt or model and retry.",
+      });
+      return;
+    }
+
+    const audioBuffer = Buffer.concat(audioChunks);
+    const id = `tr_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
+    const ext = mimeType.toLowerCase().includes("wav") ? "wav" : mimeType.toLowerCase().includes("ogg") ? "ogg" : "mp3";
+    const fileName = `${id}.${ext}`;
+
+    await ensureTrackCacheDir();
+    await fs.writeFile(path.join(TRACK_CACHE_DIR, fileName), audioBuffer);
+
+    const record: CachedMusicTrack = {
+      id,
+      title,
+      prompt: rawPrompt || composedPrompt,
+      genre,
+      bpm,
+      model,
+      instrumental,
+      mimeType,
+      fileName,
+      sizeBytes: audioBuffer.byteLength,
+      lyrics: lyrics.trim(),
+      createdAt: Date.now(),
+    };
+
+    const existing = await readTrackManifest();
+    const updated = [record, ...existing];
+    if (updated.length > MAX_CACHED_TRACKS) {
+      const removed = updated.splice(MAX_CACHED_TRACKS);
+      for (const old of removed) {
+        await fs.unlink(path.join(TRACK_CACHE_DIR, path.basename(old.fileName))).catch(() => {});
+      }
+    }
+    await writeTrackManifest(updated);
+
+    res.json({
+      track: {
+        id: record.id,
+        title: record.title,
+        prompt: record.prompt,
+        genre: record.genre,
+        bpm: record.bpm,
+        model: record.model,
+        instrumental: record.instrumental,
+        mimeType: record.mimeType,
+        sizeBytes: record.sizeBytes,
+        durationSec: null,
+        lyrics: record.lyrics,
+        audioUrl: `/api/music/tracks/${record.id}`,
+        createdAt: record.createdAt,
+      },
+    });
+  } catch (err) {
+    const { status, message } = extractErrorMessage(err);
+    res.status(status).json({ error: message });
+  }
 });
 
 app.post("/api/audio/fetch", async (req: Request, res: Response) => {
@@ -389,6 +662,81 @@ async function loadVite() {
   }
 }
 
+const NOOP_VITE_CLIENT_JS = `
+const sheetsMap = new Map();
+const linkSheetsMap = new Map();
+if ("document" in globalThis) {
+  document.querySelectorAll("style[data-vite-dev-id]").forEach((el) => {
+    sheetsMap.set(el.getAttribute("data-vite-dev-id"), el);
+  });
+  document.querySelectorAll('link[rel="stylesheet"][data-vite-dev-id]').forEach((el) => {
+    linkSheetsMap.set(el.getAttribute("data-vite-dev-id"), el);
+  });
+}
+let lastInsertedStyle;
+export function updateStyle(id, content) {
+  if (linkSheetsMap.has(id)) return;
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("type", "text/css");
+    style.setAttribute("data-vite-dev-id", id);
+    style.textContent = content;
+    if (!lastInsertedStyle) {
+      document.head.appendChild(style);
+      setTimeout(() => {
+        lastInsertedStyle = undefined;
+      }, 0);
+    } else {
+      lastInsertedStyle.insertAdjacentElement("afterend", style);
+    }
+    lastInsertedStyle = style;
+  } else if (style.textContent !== content) {
+    style.textContent = content;
+  }
+  sheetsMap.set(id, style);
+}
+export function removeStyle(id) {
+  if (linkSheetsMap.has(id)) {
+    document
+      .querySelectorAll(\`link[rel="stylesheet"][data-vite-dev-id="\${CSS.escape(id)}"]\`)
+      .forEach((el) => el.remove());
+    linkSheetsMap.delete(id);
+  }
+  const style = sheetsMap.get(id);
+  if (style) {
+    document.head.removeChild(style);
+    sheetsMap.delete(id);
+  }
+}
+const noop = () => {};
+const dataMap = new Map();
+export function createHotContext(ownerPath) {
+  if (!dataMap.has(ownerPath)) dataMap.set(ownerPath, {});
+  return {
+    get data() {
+      return dataMap.get(ownerPath);
+    },
+    accept: noop,
+    acceptExports: noop,
+    dispose: noop,
+    prune: noop,
+    decline: noop,
+    invalidate: noop,
+    on: noop,
+    off: noop,
+    send: noop,
+  };
+}
+export function injectQuery(url, queryToInject) {
+  if (url[0] !== "." && url[0] !== "/") return url;
+  const pathname = url.replace(/[?#].*$/, "");
+  const { search, hash } = new URL(url, "http://vite.dev");
+  return \`\${pathname}?\${queryToInject}\${search ? "&" + search.slice(1) : ""}\${hash || ""}\`;
+}
+export class ErrorOverlay extends HTMLElement {}
+`;
+
 async function startServer() {
   if (!IS_PROD) {
     const { createServer: createViteServer } = await loadVite();
@@ -398,8 +746,15 @@ async function startServer() {
       server: {
         middlewareMode: true,
         hmr: false,
+        ws: false,
       },
       appType: "spa",
+    });
+    // HMR is disabled in this environment; intercept /@vite/client so Vite 8 never opens a failing WebSocket to port 24678.
+    app.get("/@vite/client", (_req: Request, res: Response) => {
+      res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache");
+      res.send(NOOP_VITE_CLIENT_JS);
     });
     app.use(vite.middlewares);
   } else {

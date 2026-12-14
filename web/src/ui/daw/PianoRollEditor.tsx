@@ -19,6 +19,8 @@ interface PianoRollEditorProps {
   onClearKeys: () => void;
   onUpdatePatternMeta: (patch: Partial<Pick<GsPattern, "name" | "duration" | "synthId" | "dest">>) => void;
   onAuditionMidi: (midi: number) => void;
+  onTogglePlayPattern: () => void;
+  onSeekPatternBeat?: (beat: number) => void;
   requestedParamMode?: KeyParamMode;
 }
 
@@ -47,6 +49,8 @@ export function PianoRollEditor({
   onClearKeys,
   onUpdatePatternMeta,
   onAuditionMidi,
+  onTogglePlayPattern,
+  onSeekPatternBeat,
   requestedParamMode,
 }: PianoRollEditorProps) {
   const [snapBeats, setSnapBeats] = useState<number>(0.25);
@@ -138,6 +142,21 @@ export function PianoRollEditor({
       {/* Piano Roll Toolbar */}
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline bg-surface px-3 py-2">
         <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onTogglePlayPattern}
+            aria-label={isPatternPlaying ? `Stop playing pattern ${pattern.name}` : `Play pattern ${pattern.name}`}
+            aria-pressed={isPatternPlaying}
+            class={`flex h-7 items-center gap-1.5 rounded-sm border px-2.5 font-label text-xs font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors ${
+              isPatternPlaying
+                ? "border-primary bg-primary text-[#0A0B10]"
+                : "border-primary/80 bg-surface-raised text-primary hover:bg-primary hover:text-[#0A0B10]"
+            }`}
+          >
+            <span aria-hidden="true">{isPatternPlaying ? "■" : "▶"}</span>
+            <span>{isPatternPlaying ? "Stop Pattern" : "Play Pattern"}</span>
+          </button>
+
           <span
             class="h-3 w-3 shrink-0 rounded-sm"
             style={{ backgroundColor: pattern.color }}
@@ -297,17 +316,20 @@ export function PianoRollEditor({
                 const beatPos = col * snapBeats;
                 const isBeatStart = Math.abs(beatPos % 1) < 0.001;
                 return (
-                  <div
+                  <button
                     key={col}
+                    type="button"
+                    aria-label={`Seek pattern playhead to step ${col + 1}`}
+                    onClick={() => onSeekPatternBeat?.(beatPos)}
                     style={{ width: `${colW}px` }}
-                    class={`flex items-center border-r px-1 font-mono text-xs tabular-nums ${
+                    class={`flex items-center border-r px-1 font-mono text-xs tabular-nums hover:bg-surface-raised hover:text-primary ${
                       isBeatStart
                         ? "border-outline text-on-surface"
                         : "border-outline/30 text-on-surface-dim/50"
                     }`}
                   >
                     {isBeatStart ? `${Math.floor(beatPos) + 1}` : "·"}
-                  </div>
+                  </button>
                 );
               })}
             </div>

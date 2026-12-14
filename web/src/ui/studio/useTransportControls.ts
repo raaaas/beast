@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { registerAudioEngine, stopAllAudioEngines } from "../../audio/coordinator";
 import type { PlayEngine } from "../../engine/engine";
 import type { Project } from "../../state/types";
 import { emptySelection, type PlaySelection } from "../play/selection";
@@ -45,13 +46,22 @@ export function useTransportControls({
     update(transportReducer(transportRef.current, { type: "pad-tap" }));
   }, [update]);
 
-  const stop = useCallback(() => {
+  const stopSelf = useCallback(() => {
     setSelection(emptySelection());
     update("stopped");
     setStatus("idle");
     engine?.stop();
+  }, [engine, setSelection, setStatus, update]);
+
+  useEffect(() => {
+    return registerAudioEngine("strudel", stopSelf);
+  }, [stopSelf]);
+
+  const stop = useCallback(() => {
+    stopSelf();
+    stopAllAudioEngines();
     flash("STOPPED");
-  }, [engine, flash, setSelection, setStatus, update]);
+  }, [flash, stopSelf]);
 
   const pause = useCallback(async () => {
     if (transportRef.current !== "running") return;

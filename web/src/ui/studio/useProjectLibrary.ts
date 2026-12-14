@@ -96,13 +96,13 @@ export function useProjectLibrary({
         } else if (corrupt) {
           setRecoveryNotice("AUTOSAVE WAS CORRUPT — DEMO SET LOADED");
         } else {
-          hydrateProject(createDemoProject());
+          hydrateProject(getProject());
         }
       } finally {
         setHydrated(true);
       }
     })();
-  }, [hydrateProject, store]);
+  }, [getProject, hydrateProject, store]);
 
   const saveProject = useCallback(
     async (name: string) => {
